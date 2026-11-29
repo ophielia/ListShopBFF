@@ -13,22 +13,22 @@ class LayoutRepositoryImpl(
 ) : LayoutRepository {
     private val dbRef: ListshopDb = listShopDatabase.db
 
-    override fun saveLayoutLocally(layout: ApiLayout) {
-
-        // try the tag mappings first
-        val layoutId = layout.externalId ?: ""
-        for (cat in layout.categories) {
-            val catId = cat.externalId
-            // insert category mappings into table
-            val mappings = cat.tags.map { tag -> tag.externalId }
-                .map { tid -> LayoutCategoryMappingEntity(catId, tid) }
-            insertLayoutMappings(catId, mappings)
-            // insert category
-            insertLayoutCategory(layoutId, cat)
+    override suspend fun saveLayoutLocally(layout: ApiLayout) {
+        dbRef.layoutDefinitionQueries.transaction {
+            // try the tag mappings first
+            val layoutId = layout.externalId ?: ""
+            for (cat in layout.categories) {
+                val catId = cat.externalId
+                // insert category mappings into table
+                val mappings = cat.tags.map { tag -> tag.externalId }
+                    .map { tid -> LayoutCategoryMappingEntity(catId, tid) }
+                insertLayoutMappings(catId, mappings)
+                // insert category
+                insertLayoutCategory(layoutId, cat)
+            }
+            // insert layout into table
+            insertLayout(layout)
         }
-        // insert layout into table
-        insertLayout(layout)
-
     }
 
     private fun insertLayoutMappings(
@@ -70,13 +70,15 @@ class LayoutRepositoryImpl(
     }
 
 
-    override fun clearLayoutDataLocally() {
-        dbRef.layoutDefinitionQueries.removeAllLayoutCategoryMappingEntity()
-        dbRef.layoutDefinitionQueries.removeAllLayoutCategoryEntities()
-        dbRef.layoutDefinitionQueries.removeAllLayoutEntities()
+    override suspend fun clearLayoutDataLocally() {
+        dbRef.layoutDefinitionQueries.transaction {
+            dbRef.layoutDefinitionQueries.removeAllLayoutCategoryMappingEntity()
+            dbRef.layoutDefinitionQueries.removeAllLayoutCategoryEntities()
+            dbRef.layoutDefinitionQueries.removeAllLayoutEntities()
+        }
     }
 
-    override fun saveCategoryMappingLocally(tag: ApiTag, category: ApiLayoutCategory) {
+    override suspend fun saveCategoryMappingLocally(tag: ApiTag, category: ApiLayoutCategory) {
         val newMapping = LayoutCategoryMappingEntity(category.externalId, tag.externalId)
         dbRef.layoutDefinitionQueries
             .insertIntoLayoutCategoryMappingEntity(

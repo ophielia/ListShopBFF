@@ -1,5 +1,7 @@
 package com.listshop.bff.services.impl
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.listshop.analytics.ListShopAnalytics
 import com.listshop.analytics.debug
 import com.listshop.bff.data.model.ShoppingList
@@ -18,52 +20,51 @@ class ListServiceImpl internal constructor(
     private val sessionService: SessionService,
     private val listShopAnalytics: ListShopAnalytics
 ) : ListService {
-    override suspend fun retrieveListOfLists(): List<ShoppingList> {
-        return remoteApi.getAllShoppingLists()
+    override suspend fun retrieveListOfLists(): List<ShoppingList> = withContext(Dispatchers.Default) {
+        remoteApi.getAllShoppingLists()
     }
 
-    override suspend fun retrieveMostRecentList(): ShoppingList {
+    override suspend fun retrieveMostRecentList(): ShoppingList = withContext(Dispatchers.Default) {
         // retrieve api list as bff model
         val shoppingList: ShoppingList = remoteApi.retrieveMostRecentList()
         // save server list id in session
         sessionService.setCurrentListId(shoppingList.externalId )
         // deal with legends (later....)
-        return saveLocallyAndReturnList(shoppingList)
-
+        saveLocallyAndReturnList(shoppingList)
     }
 
-    override suspend fun retrieveServerList(): ShoppingList? {
+    override suspend fun retrieveServerList(): ShoppingList? = withContext(Dispatchers.Default) {
         try {
             val serverList = doRetrieveServerList()
             if (serverList != null) {
-                return serverList
+                return@withContext serverList
             }
         } catch (e: Exception) {
             // swallowing this exception for now
             listShopAnalytics.error("Error while retrieving server list - ${e.message}")
         }
-        return retrieveMostRecentList()
+        retrieveMostRecentList()
     }
 
-    override suspend fun retrieveServerListById(listId: String): ShoppingList? {
-        return doRetrieveServerListById(listId)
+    override suspend fun retrieveServerListById(listId: String): ShoppingList? = withContext(Dispatchers.Default) {
+        doRetrieveServerListById(listId)
     }
 
-    override suspend fun addServerList(): String {
+    override suspend fun addServerList(): String = withContext(Dispatchers.Default) {
 
         // create payload (empty in this case)
         val payload = PostShoppingList(name = null)
 
         val newListId = remoteApi.createList(payload)
-        return newListId
+        newListId
 
     }
 
-    override suspend fun deleteList(listIdToDelete: String) {
+    override suspend fun deleteList(listIdToDelete: String) = withContext(Dispatchers.Default) {
         remoteApi.deleteList(listIdToDelete)
     }
 
-    override suspend fun updateListProperties(listId: String, listName: String, starterList: Boolean?) {
+    override suspend fun updateListProperties(listId: String, listName: String, starterList: Boolean?) = withContext(Dispatchers.Default) {
         val payload = PostListProperties(listId, listName, starterList)
         remoteApi.updateList(listId, payload)
         // if this is the current list, we should reload the current list to take changes into account
@@ -72,13 +73,13 @@ class ListServiceImpl internal constructor(
         }
     }
 
-    override suspend fun checkOffItemLocally(listId: String?, itemId: String?, tagId: String, checkedOff: Boolean) {
+    override suspend fun checkOffItemLocally(listId: String?, itemId: String?, tagId: String, checkedOff: Boolean) = withContext(Dispatchers.Default) {
         // validate local list id
         validateLocalListId(listId)
         listRepo.checkOffItemLocally(itemId, tagId, checkedOff)
     }
 
-    private fun validateLocalListId(listId: String?) {
+    private suspend fun validateLocalListId(listId: String?) {
         // ensure that the listId matches the list saved in the database
         val localListId = listRepo.getLocalListId()
         val bothIdsNull = localListId == null && listId == null
@@ -87,30 +88,30 @@ class ListServiceImpl internal constructor(
         }
     }
 
-    override suspend fun checkOffItemOnServer(listId: String, itemId: String, tagId: String, checkedOff: Boolean) {
+    override suspend fun checkOffItemOnServer(listId: String, itemId: String, tagId: String, checkedOff: Boolean) = withContext(Dispatchers.Default) {
         remoteApi.crossOffListItem(listId, itemId, checkedOff)
     }
 
-    override suspend fun retrieveLocalList(): ShoppingList? {
-        return listRepo.retrieveLocalList()
+    override suspend fun retrieveLocalList(): ShoppingList? = withContext(Dispatchers.Default) {
+        listRepo.retrieveLocalList()
     }
 
-    override suspend fun retrieveOrCreateLocalList(): ShoppingList? {
+    override suspend fun retrieveOrCreateLocalList(): ShoppingList? = withContext(Dispatchers.Default) {
         val shoppingList = listRepo.retrieveLocalList()
         if (shoppingList == null) {
-            return listRepo.createAndSaveLocalList()
+            return@withContext listRepo.createAndSaveLocalList()
         }
-        return shoppingList
+        shoppingList
     }
 
-    override suspend fun mergeLocalWithServerList(): ShoppingList? {
+    override suspend fun mergeLocalWithServerList(): ShoppingList? = withContext(Dispatchers.Default) {
         // pull local list
         val shoppingList = listRepo.retrieveLocalList()
         val listId = shoppingList?.externalId ?: ""
         val lastChange = sessionService.currentListSession().localListUpdated
 
         if (shoppingList == null || listId.trim().length == 0) {
-            return null
+            return@withContext null
         }
         // convert into PutMergeRequest
         val mergeItemList =
@@ -130,10 +131,10 @@ class ListServiceImpl internal constructor(
         sessionService.setServerListLastSynced()
 
         // save result locally and return
-        return saveLocallyAndReturnList(mergedList)
+        saveLocallyAndReturnList(mergedList)
     }
 
-    override suspend fun clearLocalList() {
+    override suspend fun clearLocalList() = withContext(Dispatchers.Default) {
         // pull local list
         listRepo.deleteLocalList()
     }

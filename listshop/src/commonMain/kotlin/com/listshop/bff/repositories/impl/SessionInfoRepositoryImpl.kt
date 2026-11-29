@@ -14,7 +14,7 @@ internal class SessionInfoRepositoryImpl(
     private val listShopDatabase: ListShopDatabase
 ) : SessionInfoRepository {
 
-    override fun getUserInfo(): UserInfoEntity? {
+    override suspend fun getUserInfo(): UserInfoEntity? {
         val userInfoList = listShopDatabase.db.userSessionDefinitionQueries.selectAllUserInfos()
             .executeAsList()
         if (userInfoList.size > 0 ) {
@@ -23,7 +23,7 @@ internal class SessionInfoRepositoryImpl(
         return null
     }
 
-    override fun createUserInfo(): UserInfoEntity? {
+    override suspend fun createUserInfo(): UserInfoEntity? {
         val now = Clock.System.now()
 
         listShopDatabase.db.userSessionDefinitionQueries
@@ -37,11 +37,11 @@ internal class SessionInfoRepositoryImpl(
         return getUserInfo()
     }
 
-    override fun deleteUserInfo() {
+    override suspend fun deleteUserInfo() {
         listShopDatabase.db.userSessionDefinitionQueries.removeAllUserInfo()
     }
 
-    override fun updateUserInfo(userInfo: UserInfo) {
+    override suspend fun updateUserInfo(userInfo: UserInfo) {
         listShopDatabase.db.userSessionDefinitionQueries
             .updateUserInfo(
                 userInfo.userName,
@@ -53,7 +53,7 @@ internal class SessionInfoRepositoryImpl(
             )
     }
 
-    override fun updateListInfo(listInfo: ListInfo) {
+    override suspend fun updateListInfo(listInfo: ListInfo) {
         listShopDatabase.db.userSessionDefinitionQueries
             .updateListInfo(
                 lastInternalUpdate = listInfo.lastInternalUpdate ,
@@ -67,11 +67,11 @@ internal class SessionInfoRepositoryImpl(
             )
     }
 
-    override fun deleteListInfo() {
+    override suspend fun deleteListInfo() {
         listShopDatabase.db.userSessionDefinitionQueries.removeAllListInfo()
     }
 
-    override fun getListInfo(): ListInfoEntity? {
+    override suspend fun getListInfo(): ListInfoEntity? {
         val listInfooList = listShopDatabase.db.userSessionDefinitionQueries.selectAllListInfos()
             .executeAsList()
         if (listInfooList.size > 0 ) {
@@ -80,7 +80,7 @@ internal class SessionInfoRepositoryImpl(
         return null
     }
 
-    override fun createListInfo(): ListInfoEntity? {
+    override suspend fun createListInfo(): ListInfoEntity? {
         val now = Clock.System.now().toString()
 
         listShopDatabase.db.userSessionDefinitionQueries
@@ -97,30 +97,33 @@ internal class SessionInfoRepositoryImpl(
         return getListInfo()
     }
 
-    override fun getUserProperties(): List<UserPropertiesEntity> {
+    override suspend fun getUserProperties(): List<UserPropertiesEntity> {
         return listShopDatabase.db.userSessionDefinitionQueries
             .selectAllUserProperties().executeAsList()
     }
 
-    override fun deleteAllUserProperties() {
+    override suspend fun deleteAllUserProperties() {
         listShopDatabase.db.userSessionDefinitionQueries.removeAllUserProperties()
     }
 
-    override fun createOrReplaceUserProperty(key: String, value: String) {
-        // delete property if it already exists
-        listShopDatabase.db.userSessionDefinitionQueries.deleteUserPropertyByKey(key)
-        // insert property
-        listShopDatabase.db.userSessionDefinitionQueries.insertIntoUserProperties(key, value)
-    }
-
-    override fun replaceUserProperties(propertyMap: Map<String, String>) {
-        // delete property if it already exists
-        listShopDatabase.db.userSessionDefinitionQueries.removeAllUserProperties()
-        // insert properties
-        for ((key, value) in propertyMap) {
+    override suspend fun createOrReplaceUserProperty(key: String, value: String) {
+        listShopDatabase.db.userSessionDefinitionQueries.transaction {
+            // delete property if it already exists
+            listShopDatabase.db.userSessionDefinitionQueries.deleteUserPropertyByKey(key)
+            // insert property
             listShopDatabase.db.userSessionDefinitionQueries.insertIntoUserProperties(key, value)
         }
+    }
 
+    override suspend fun replaceUserProperties(propertyMap: Map<String, String>) {
+        listShopDatabase.db.userSessionDefinitionQueries.transaction {
+            // delete property if it already exists
+            listShopDatabase.db.userSessionDefinitionQueries.removeAllUserProperties()
+            // insert properties
+            for ((key, value) in propertyMap) {
+                listShopDatabase.db.userSessionDefinitionQueries.insertIntoUserProperties(key, value)
+            }
+        }
     }
 
 

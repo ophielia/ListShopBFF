@@ -20,12 +20,12 @@ class ListRepositoryImpl(
         dbRef.listDefinitionQueries.removeAllShoppingListEntities()
     }
 
-    override fun getLocalListId(): String? {
+    override suspend fun getLocalListId(): String? {
         val idList = dbRef.listDefinitionQueries.selectLocalListId().executeAsList()
         return idList.firstOrNull()?.externalId
     }
 
-    override fun retrieveLocalList(): ShoppingList? {
+    override suspend fun retrieveLocalList(): ShoppingList? {
         val localLists = dbRef.listDefinitionQueries.selectAllLists().executeAsList()
         if (localLists.isEmpty()) {
             return null;
@@ -54,7 +54,7 @@ class ListRepositoryImpl(
         return dbItems.map { ShoppingListItem.create(it, itemDetailMap[it.externalId] ?: emptyList()) }
     }
 
-    override fun retrieveOrCreateLocalList(): ShoppingList {
+    override suspend fun retrieveOrCreateLocalList(): ShoppingList {
         val localLists = dbRef.listDefinitionQueries.selectAllLists().executeAsList()
         if (localLists.isEmpty()) {
             return createAndSaveLocalList()
@@ -74,7 +74,7 @@ class ListRepositoryImpl(
         return ShoppingList.create(localList, modelCategories, legendPoints)
     }
 
-    override fun createAndSaveLocalList(): ShoppingList {
+    override suspend fun createAndSaveLocalList(): ShoppingList {
         // get empty list
         val shoppingList: ShoppingList = ShoppingList.empty()
         // add created, set session
@@ -88,50 +88,52 @@ class ListRepositoryImpl(
         return shoppingList
     }
 
-    override fun deleteLocalList() {
+    override suspend fun deleteLocalList() {
         clearLocalListData()
     }
 
-    override fun setIdInLocalList(listId: String) {
+    override suspend fun setIdInLocalList(listId: String) {
         dbRef.listDefinitionQueries.updateListId(listId)
     }
 
-    override fun saveListLocally(shoppingList: ShoppingList) {
-        clearLocalListData()
-        val listId = shoppingList.externalId
-        val lastUpdated = shoppingList.updated
-        // go through all categories, pulling items
-        for (cat in shoppingList.categories) {
-            val catId = cat.externalId
-            var detailList = mutableListOf<ListItemDetailEntity>();
-            val items = cat.items.map { mapShoppingListItem(it, catId, detailList) }
+    override suspend fun saveListLocally(shoppingList: ShoppingList) {
+        dbRef.listDefinitionQueries.transaction {
+            clearLocalListData()
+            val listId = shoppingList.externalId
+            val lastUpdated = shoppingList.updated
+            // go through all categories, pulling items
+            for (cat in shoppingList.categories) {
+                val catId = cat.externalId
+                var detailList = mutableListOf<ListItemDetailEntity>();
+                val items = cat.items.map { mapShoppingListItem(it, catId, detailList) }
 
-            insertListItems(items)
-            insertListItemDetails(detailList)
-            val categoryEntity =
-                ListCategoryEntity(cat.name, cat.externalId.toString(), listId, cat.displayOrder)
-            insertListCategory(categoryEntity)
+                insertListItems(items)
+                insertListItemDetails(detailList)
+                val categoryEntity =
+                    ListCategoryEntity(cat.name, cat.externalId.toString(), listId, cat.displayOrder)
+                insertListCategory(categoryEntity)
+            }
+
+            val legendPoints = shoppingList.legend?.points?.map { mapListLegendPoint(it) }
+            insertLegendPoints(legendPoints)
+
+            // save list
+            val listEntity = ShoppingListEntity(
+                name = shoppingList.name,
+                externalId = listId,
+                createdOn = shoppingList.created,
+                updatedOn = shoppingList.updated,
+                lastSync = shoppingList.lastSynced,
+                itemCount = shoppingList.itemCount,
+                layoutId = shoppingList.layoutId,
+                isStarter = shoppingList.isStarterList ?: false,
+            )
+            insertList(listEntity)
         }
-
-        val legendPoints = shoppingList.legend?.points?.map { mapListLegendPoint(it) }
-        insertLegendPoints(legendPoints)
-
-        // save list
-        val listEntity = ShoppingListEntity(
-            name = shoppingList.name,
-            externalId = listId,
-            createdOn = shoppingList.created,
-            updatedOn = shoppingList.updated,
-            lastSync = shoppingList.lastSynced,
-            itemCount = shoppingList.itemCount,
-            layoutId = shoppingList.layoutId,
-            isStarter = shoppingList.isStarterList ?: false,
-        )
-        insertList(listEntity)
-        sessionService.setLocalListUpdated(lastUpdated ?: Clock.System.now().toString())
+        sessionService.setLocalListUpdated(shoppingList.updated ?: Clock.System.now().toString())
     }
 
-    override fun checkOffItemLocally(itemId: String?, tagId: String, checkedOff: Boolean) {
+    override suspend fun checkOffItemLocally(itemId: String?, tagId: String, checkedOff: Boolean) {
         // retrieve list item - by item id or by tag id
         val listItem = when (itemId == null) {
             true -> dbRef.listDefinitionQueries.selectItemByTagId(tagId).executeAsOneOrNull()

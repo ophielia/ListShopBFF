@@ -13,7 +13,7 @@ class NavigateToDashboard(
     private val sessionService: SessionService,
     private val analyticsHandle: AnalyticsHandle
 ) {
-    fun process(): BFFResult<TransitionViewState> {
+    suspend fun process(): BFFResult<TransitionViewState> {
         analyticsHandle.debug("NavigateToDashboard - begin use case")
         try {
             val goal = TransitionViewState.Dashboard(DashboardViewState.mainDashboard)

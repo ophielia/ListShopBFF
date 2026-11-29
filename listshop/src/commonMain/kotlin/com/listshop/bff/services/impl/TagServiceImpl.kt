@@ -1,5 +1,7 @@
 package com.listshop.bff.services.impl
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.listshop.analytics.AppInfo
 import com.listshop.analytics.ListShopAnalytics
 import com.listshop.bff.data.model.ShoppingListTag
@@ -27,7 +29,7 @@ class TagServiceImpl internal constructor(
     val listShopAnalytics: ListShopAnalytics? = null
 ) : TagService {
 
-    override suspend fun retrieveTagsAndSaveLocally() {
+    override suspend fun retrieveTagsAndSaveLocally() = withContext(Dispatchers.Default) {
         // get the list of api tags
         val apiTags = tagApi.retrieveApiTags()
 
@@ -38,18 +40,18 @@ class TagServiceImpl internal constructor(
         tagRepo.insertApiTagsLocally(apiTags)
     }
 
-    override suspend fun buildTagTree(): TagTree {
+    override suspend fun buildTagTree(): TagTree = withContext(Dispatchers.Default) {
         val typesForTreeAsStrings = TagType.entries.map { it.display }
         // get the saved tags
         val lookups = tagRepo.findTagsByTypes(typesForTreeAsStrings)
         val tagTree = TagTree(lookups)
 
-        return tagTree
+        tagTree
     }
 
     override suspend fun createTag(tagName: String,
                                    parentId: String,
-                                   tagType: String): ShoppingListTag {
+                                   tagType: String): ShoppingListTag = withContext(Dispatchers.Default) {
         // if user isn't logged in, stop everything right here
         checkUserLoggedIn()
 
@@ -68,10 +70,10 @@ class TagServiceImpl internal constructor(
         // get layout information for tag
         layoutService.updateLayoutInformationForTag(newTag)
 
-        return ShoppingListTag.create(newTag, true)
+        ShoppingListTag.create(newTag, true)
     }
 
-    override suspend fun updateTag(tagId: String, tagName: String) : ShoppingListTag {
+    override suspend fun updateTag(tagId: String, tagName: String) : ShoppingListTag = withContext(Dispatchers.Default) {
         // if user isn't logged in, stop everything right here
         checkUserLoggedIn()
         // get parent id
@@ -99,17 +101,17 @@ class TagServiceImpl internal constructor(
         // fixing this - LS-2323
         layoutService.retrieveLayoutsAndSaveLocally()
 
-        return ShoppingListTag.create(updatedTag, true)
+        ShoppingListTag.create(updatedTag, true)
     }
 
     override suspend fun searchTags(
         fragment: String,
         tagTypes: List<String>,
         excludeGroups: Boolean
-    ): List<Tag> {
+    ): List<Tag> = withContext(Dispatchers.Default) {
         val lowerCaseFragment = fragment.lowercase()
         val tagEntities = tagRepo.searchTags(lowerCaseFragment, tagTypes, excludeGroups)
-        return tagEntities.map { Tag.create(it) }
+        tagEntities.map { Tag.create(it) }
     }
 
     private suspend fun getOriginalTagFromLocal(tagId: String) : TagEntity {
@@ -121,13 +123,13 @@ class TagServiceImpl internal constructor(
 
     }
 
-    private fun checkUserLoggedIn() {
+    private suspend fun checkUserLoggedIn() {
         if (sessionService.currentUserSession().userToken == null) {
             throw LoggedOutException("User cannot perform tag operation when not user is not logged in")
         }
     }
 
-    override suspend fun clearUserTags() {
+    override suspend fun clearUserTags() = withContext(Dispatchers.Default) {
         tagRepo.clearLocalUserTags()
     }
 }

@@ -12,6 +12,10 @@ import com.listshop.bff.db.UserPropertiesEntity
 import com.listshop.bff.repositories.SessionInfoRepository
 import com.listshop.bff.services.ListSession
 import com.listshop.bff.services.SessionService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.Clock
 import kotlin.time.Duration.Companion.days
 
@@ -22,28 +26,38 @@ class SessionServiceImpl internal constructor(
     private var _userSession: UserSession? = null
     private var _listSession: ListSession? = null
     private var _dishSessionMemory: DishSessionMemory? = null
+    private val mutex = Mutex()
 
-    override fun currentUserSession(): UserSession {
-        if (_userSession != null) {
-            return _userSession!!
+    override suspend fun currentUserSession(): UserSession = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            if (_userSession != null) {
+                return@withLock _userSession!!
+            }
+            refreshOrInitializeUserSession()
+            _userSession!!
         }
-        refreshOrInitializeUserSession()
-        return _userSession!!
     }
 
-    override fun currentListSession(): ListSession {
-        if (_listSession != null) {
-            return _listSession!!
+    override suspend fun currentListSession(): ListSession = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            if (_listSession != null) {
+                return@withLock _listSession!!
+            }
+            refreshOrInitializeListSession()
+            _listSession!!
         }
-        refreshOrInitializeListSession()
-        return _listSession!!
     }
 
-    override fun currentDishMemory(): DishSessionMemory {
-        if (_dishSessionMemory != null) {
-            return _dishSessionMemory!!
+    override suspend fun currentDishMemory(): DishSessionMemory = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            getOrCreateDishMemoryInternal()
         }
-        _dishSessionMemory = DishSessionMemory()
+    }
+
+    private fun getOrCreateDishMemoryInternal(): DishSessionMemory {
+        if (_dishSessionMemory == null) {
+            _dishSessionMemory = DishSessionMemory()
+        }
         return _dishSessionMemory!!
     }
 
@@ -52,141 +66,168 @@ class SessionServiceImpl internal constructor(
         return appInfo
     }
 
-    override fun setUserToken(token: String?) {
-        val userInfo = getUserInfo()
-        userInfo.userToken = token
-        updateUserInfo(userInfo)
-        refreshOrInitializeUserSession()
-
-    }
-
-    override fun setUserName(name: String) {
-        val userInfo = getUserInfo()
-        userInfo.userName = name
-        updateUserInfo(userInfo)
-        refreshOrInitializeUserSession()
-    }
-
-    override fun setUserLastSeenToNow() {
-        val userInfo = getUserInfo()
-        val now = Clock.System.now()
-        userInfo.userLastSeen = now.toString()
-        updateUserInfo(userInfo)
-        refreshOrInitializeUserSession()
-    }
-
-    override fun setUserLastSignedInToNow() {
-        val userInfo = getUserInfo()
-        val now = Clock.System.now()
-        userInfo.userLastSignedIn = now.toString()
-        updateUserInfo(userInfo)
-        refreshOrInitializeUserSession()
-    }
-
-    override fun setUserCreatedOnServerToNow() {
-        val userInfo = getUserInfo()
-        val now = Clock.System.now()
-        userInfo.userCreatedOnServer = now.toString()
-        updateUserInfo(userInfo)
-        refreshOrInitializeUserSession()
-    }
-
-    override fun setLookupDataLastSyncedToNow() {
-        val listInfo = getListInfo()
-        val now = Clock.System.now()
-        listInfo.lookupDataLastSynced = now.toString()
-        updateListInfo(listInfo)
-        refreshOrInitializeListSession()
-    }
-
-    override fun setCurrentListId(listId: String) {
-        val listInfo = getListInfo()
-        val resetLocalChanged = listInfo.serverListId != listId
-        listInfo.serverListId = listId
-        if (resetLocalChanged) {
-            val tenYearsAgo = Clock.System.now().minus(3650.days)
-            listInfo.localListUpdated = tenYearsAgo.toString()
+    override suspend fun setUserToken(token: String?) = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val userInfo = getUserInfo()
+            userInfo.userToken = token
+            updateUserInfo(userInfo)
+            refreshOrInitializeUserSession()
         }
-        updateListInfo(listInfo)
-        refreshOrInitializeListSession()
     }
 
-    override fun setLocalListUpdated(updateString: String) {
-        val listInfo = getListInfo()
-        listInfo.localListUpdated = updateString
-        updateListInfo(listInfo)
-        refreshOrInitializeListSession()
+    override suspend fun setUserName(name: String) = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val userInfo = getUserInfo()
+            userInfo.userName = name
+            updateUserInfo(userInfo)
+            refreshOrInitializeUserSession()
+        }
     }
 
-    override fun setUserProperty(property: String, saveValue: String) {
-        sessionRepo.createOrReplaceUserProperty(property, saveValue)
-        refreshOrInitializeUserSession()
+    override suspend fun setUserLastSeenToNow() = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val userInfo = getUserInfo()
+            val now = Clock.System.now()
+            userInfo.userLastSeen = now.toString()
+            updateUserInfo(userInfo)
+            refreshOrInitializeUserSession()
+        }
     }
 
-    override fun setUserProperties(propertyMap: Map<String, String>) {
-        sessionRepo.replaceUserProperties(propertyMap)
-        refreshOrInitializeUserSession()
+    override suspend fun setUserLastSignedInToNow() = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val userInfo = getUserInfo()
+            val now = Clock.System.now()
+            userInfo.userLastSignedIn = now.toString()
+            updateUserInfo(userInfo)
+            refreshOrInitializeUserSession()
+        }
+    }
+
+    override suspend fun setUserCreatedOnServerToNow() = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val userInfo = getUserInfo()
+            val now = Clock.System.now()
+            userInfo.userCreatedOnServer = now.toString()
+            updateUserInfo(userInfo)
+            refreshOrInitializeUserSession()
+        }
+    }
+
+    override suspend fun setLookupDataLastSyncedToNow() = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val listInfo = getListInfo()
+            val now = Clock.System.now()
+            listInfo.lookupDataLastSynced = now.toString()
+            updateListInfo(listInfo)
+            refreshOrInitializeListSession()
+        }
+    }
+
+    override suspend fun setCurrentListId(listId: String) = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val listInfo = getListInfo()
+            val resetLocalChanged = listInfo.serverListId != listId
+            listInfo.serverListId = listId
+            if (resetLocalChanged) {
+                val tenYearsAgo = Clock.System.now().minus(3650.days)
+                listInfo.localListUpdated = tenYearsAgo.toString()
+            }
+            updateListInfo(listInfo)
+            refreshOrInitializeListSession()
+        }
+    }
+
+    override suspend fun setLocalListUpdated(updateString: String) = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val listInfo = getListInfo()
+            listInfo.localListUpdated = updateString
+            updateListInfo(listInfo)
+            refreshOrInitializeListSession()
+        }
+    }
+
+    override suspend fun setUserProperty(property: String, saveValue: String) = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            sessionRepo.createOrReplaceUserProperty(property, saveValue)
+            refreshOrInitializeUserSession()
+        }
+    }
+
+    override suspend fun setUserProperties(propertyMap: Map<String, String>) = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            sessionRepo.replaceUserProperties(propertyMap)
+            refreshOrInitializeUserSession()
+        }
     }
 
 
-    override fun setLocalListUpdated() {
-        val listInfo = getListInfo()
-        listInfo.localListUpdated = Clock.System.now().toString()
-        updateListInfo(listInfo)
-        refreshOrInitializeListSession()
+    override suspend fun setLocalListUpdated() = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val listInfo = getListInfo()
+            listInfo.localListUpdated = Clock.System.now().toString()
+            updateListInfo(listInfo)
+            refreshOrInitializeListSession()
+        }
     }
 
-    override fun setLocalLastSynced() {
-        val listInfo = getListInfo()
-        listInfo.localLastSynced = Clock.System.now().toString()
-        updateListInfo(listInfo)
-        refreshOrInitializeListSession()
+    override suspend fun setLocalLastSynced() = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val listInfo = getListInfo()
+            listInfo.localLastSynced = Clock.System.now().toString()
+            updateListInfo(listInfo)
+            refreshOrInitializeListSession()
+        }
     }
 
-    override fun setServerListLastSynced() {
-        val listInfo = getListInfo()
-        listInfo.serverListLastSynced = Clock.System.now().toString()
-        updateListInfo(listInfo)
-        refreshOrInitializeListSession()
+    override suspend fun setServerListLastSynced() = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val listInfo = getListInfo()
+            listInfo.serverListLastSynced = Clock.System.now().toString()
+            updateListInfo(listInfo)
+            refreshOrInitializeListSession()
+        }
     }
 
-    override fun clearUserSession() {
-        clearUserInfo()
-        clearListInfo()
-        clearUserProperties()
-        refreshOrInitializeUserSession()
+    override suspend fun clearUserSession() = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            clearUserInfo()
+            clearListInfo()
+            clearUserProperties()
+            refreshOrInitializeUserSession()
+        }
     }
 
-    private fun clearUserProperties() {
+    private suspend fun clearUserProperties() {
         sessionRepo.deleteAllUserProperties()
     }
 
-    private fun clearListInfo() {
+    private suspend fun clearListInfo() {
         sessionRepo.deleteListInfo()
     }
 
 
-    private fun getUserInfo(): UserInfo {
+    private suspend fun getUserInfo(): UserInfo {
         val userInfoEntity = getOrCreateUserInfoEntity()
         return UserInfo.create(userInfoEntity)
     }
 
-    private fun getListInfo(): ListInfo {
+    private suspend fun getListInfo(): ListInfo {
         val listInfoEntity = getOrCreateListInfoEntity()
         return ListInfo.create(listInfoEntity)
     }
 
-    private fun updateUserInfo(userInfo: UserInfo): UserInfo {
+    private suspend fun updateUserInfo(userInfo: UserInfo): UserInfo {
         sessionRepo.updateUserInfo(userInfo)
         return getUserInfo()
     }
 
-    private fun updateListInfo(listInfo: ListInfo): ListInfo {
+    private suspend fun updateListInfo(listInfo: ListInfo): ListInfo {
         sessionRepo.updateListInfo(listInfo)
         return getListInfo()
     }
 
-    private fun getOrCreateUserInfoEntity(): UserInfoEntity {
+    private suspend fun getOrCreateUserInfoEntity(): UserInfoEntity {
         var userInfo = sessionRepo.getUserInfo()
         if (userInfo != null) {
             return userInfo
@@ -195,11 +236,11 @@ class SessionServiceImpl internal constructor(
         return userInfo!!
     }
 
-    private fun clearUserInfo() {
+    private suspend fun clearUserInfo() {
         sessionRepo.deleteUserInfo()
     }
 
-    private fun getOrCreateListInfoEntity(): ListInfoEntity {
+    private suspend fun getOrCreateListInfoEntity(): ListInfoEntity {
         var listInfo = sessionRepo.getListInfo()
         if (listInfo != null) {
             return listInfo
@@ -209,7 +250,7 @@ class SessionServiceImpl internal constructor(
     }
 
 
-    private fun getUserPropertiesAsMap(): Map<String, String> {
+    private suspend fun getUserPropertiesAsMap(): Map<String, String> {
         val properties: List<UserPropertiesEntity> = sessionRepo.getUserProperties()
         if (properties.isNullOrEmpty()) {
             return emptyMap()
@@ -221,10 +262,10 @@ class SessionServiceImpl internal constructor(
             .map { it.key!! to it.property_value!! }.toMap()
     }
 
-    private fun refreshOrInitializeUserSession() {
+    private suspend fun refreshOrInitializeUserSession() {
         val userInfo = getOrCreateUserInfoEntity()
         val listInfo = getOrCreateListInfoEntity()
-        val dishMemory = currentDishMemory()
+        val dishMemory = getOrCreateDishMemoryInternal()
         val userProperties = getUserPropertiesAsMap()
         val sessionState = determineUserSessionState(userInfo, listInfo)
         _userSession = UserSession(
@@ -243,7 +284,7 @@ class SessionServiceImpl internal constructor(
     }
 
 
-    private fun refreshOrInitializeListSession() {
+    private suspend fun refreshOrInitializeListSession() {
         val listInfo = getOrCreateListInfoEntity()
         _listSession = ListSession(
             lastInternalUpdate = listInfo.lastInternalUpdate,

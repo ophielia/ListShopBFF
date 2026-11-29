@@ -1,5 +1,7 @@
 package com.listshop.bff.services.impl
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.listshop.analytics.AppInfo
 import com.listshop.analytics.ListShopAnalytics
 import com.listshop.bff.data.remote.ApiTag
@@ -16,7 +18,7 @@ class LayoutServiceImpl internal constructor(
     val listShopAnalytics: ListShopAnalytics
 ) : LayoutService {
 
-    override suspend fun retrieveLayoutsAndSaveLocally() {
+    override suspend fun retrieveLayoutsAndSaveLocally() = withContext(Dispatchers.Default) {
         // clear all layouts
         layoutRepo.clearLayoutDataLocally()
         retrieveAndSetAllLayouts()
@@ -35,20 +37,20 @@ class LayoutServiceImpl internal constructor(
             ?.forEach { layout -> layoutRepo.saveLayoutLocally(layout) }
     }
 
-    override suspend fun clearUserLayouts() {
+    override suspend fun clearUserLayouts() = withContext(Dispatchers.Default) {
         // clear all layouts
         layoutRepo.clearLayoutDataLocally()
         retrieveAndSetAllLayouts()
     }
 
-    override suspend fun updateLayoutInformationForTag(newTag: ApiTag) {
+    override suspend fun updateLayoutInformationForTag(newTag: ApiTag) = withContext(Dispatchers.Default) {
         if (newTag.externalId == null  ) {
-            return;
+            return@withContext
         }
 
         // get category for tag
         val category = layoutApi.retrieveLayoutForTag(newTag.externalId )
-        layoutRepo.saveCategoryMappingLocally(newTag, category);
+        layoutRepo.saveCategoryMappingLocally(newTag, category)
     }
 
 }

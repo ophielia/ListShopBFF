@@ -8,26 +8,16 @@ import com.listshop.bff.db.UserPropertiesEntity
 
 
 interface SessionInfoRepository {
-
-    fun getUserInfo(): UserInfoEntity?
-
-    fun createUserInfo(): UserInfoEntity?
-
-    fun updateUserInfo(userInfo: UserInfo)
-
-    fun getListInfo(): ListInfoEntity?
-
-    fun createListInfo(): ListInfoEntity?
-
-    fun updateListInfo(listInfo: ListInfo)
-
-    fun getUserProperties(): List<UserPropertiesEntity>
-
-    fun createOrReplaceUserProperty(key: String, value: String)
-
-    fun replaceUserProperties(propertyMap: Map<String, String>)
-
-    fun deleteUserInfo()
-    fun deleteListInfo()
-    fun deleteAllUserProperties()
+    suspend fun getUserInfo(): UserInfoEntity?
+    suspend fun createUserInfo(): UserInfoEntity?
+    suspend fun updateUserInfo(userInfo: UserInfo)
+    suspend fun getListInfo(): ListInfoEntity?
+    suspend fun createListInfo(): ListInfoEntity?
+    suspend fun updateListInfo(listInfo: ListInfo)
+    suspend fun getUserProperties(): List<UserPropertiesEntity>
+    suspend fun createOrReplaceUserProperty(key: String, value: String)
+    suspend fun replaceUserProperties(propertyMap: Map<String, String>)
+    suspend fun deleteUserInfo()
+    suspend fun deleteListInfo()
+    suspend fun deleteAllUserProperties()
 }

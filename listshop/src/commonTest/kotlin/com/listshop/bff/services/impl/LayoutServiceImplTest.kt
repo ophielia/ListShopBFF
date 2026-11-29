@@ -64,14 +64,14 @@ class LayoutServiceImplTest {
         var clearCallCount = 0
         var saveCallCount = 0
 
-        every { layoutRepo.clearLayoutDataLocally() } calls { (_: Unit) ->
+        everySuspend { layoutRepo.clearLayoutDataLocally() } calls { (_: Unit) ->
             clearCallCount++
         }
 
         everySuspend { layoutApi.retrieveAllLayouts() } returns dummyLayoutList
 
         val savedLayout = Capture.slot<ApiLayout>()
-        every { layoutRepo.saveLayoutLocally(capture(savedLayout)) } calls {
+        everySuspend { layoutRepo.saveLayoutLocally(capture(savedLayout)) } calls {
             saveCallCount++
         }
 
@@ -89,14 +89,14 @@ class LayoutServiceImplTest {
         var clearCallCount = 0
         var saveCallCount = 0
 
-        every { layoutRepo.clearLayoutDataLocally() } calls { (_: Unit) ->
+        everySuspend { layoutRepo.clearLayoutDataLocally() } calls { (_: Unit) ->
             clearCallCount++
         }
 
         everySuspend { layoutApi.retrieveAllLayouts() } returns dummyLayoutList
 
         val savedLayout = Capture.slot<ApiLayout>()
-        every { layoutRepo.saveLayoutLocally(capture(savedLayout)) } calls {
+        everySuspend { layoutRepo.saveLayoutLocally(capture(savedLayout)) } calls {
             saveCallCount++
         }
 
@@ -113,12 +113,12 @@ class LayoutServiceImplTest {
         val dummyCategory = TestUtils.dummyApiLayoutCategory()
 
         everySuspend { layoutApi.retrieveLayoutForTag("extTagId") } returns dummyCategory
-        
+
         var saveMappingCount = 0
         val capturedTag = Capture.slot<ApiTag>()
         val capturedCategory = Capture.slot<ApiLayoutCategory>()
-        
-        every { layoutRepo.saveCategoryMappingLocally(capture(capturedTag), capture(capturedCategory)) } calls {
+
+        everySuspend { layoutRepo.saveCategoryMappingLocally(capture(capturedTag), capture(capturedCategory)) } calls {
             saveMappingCount++
         }
 

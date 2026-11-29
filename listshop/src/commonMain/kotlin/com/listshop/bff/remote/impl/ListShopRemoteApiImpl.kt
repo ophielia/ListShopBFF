@@ -70,7 +70,7 @@ internal class ListShopRemoteApiImpl(
         }
     }
 
-    override fun client(token: String?): HttpClient {
+    override suspend fun client(token: String?): HttpClient {
         if (token == _currentClientToken) {
             return _client
         }
@@ -163,7 +163,7 @@ internal class ListShopRemoteApiImpl(
 
     }
 
-    override fun token(): String? {
+    override suspend fun token(): String? {
         return sessionService.currentUserSession().userToken
     }
 

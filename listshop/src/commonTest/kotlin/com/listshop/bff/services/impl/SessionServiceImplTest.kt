@@ -11,11 +11,14 @@ import com.listshop.bff.db.UserPropertiesEntity
 import com.listshop.bff.repositories.SessionInfoRepository
 import dev.mokkery.answering.returns
 import dev.mokkery.every
+import dev.mokkery.everySuspend
 import dev.mokkery.matcher.capture.Capture
 import dev.mokkery.matcher.capture.capture
 import dev.mokkery.matcher.capture.get
 import dev.mokkery.mock
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import dev.mokkery.matcher.any
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,13 +51,13 @@ class SessionServiceImplTest {
     }
 
     @Test
-    fun testCurrentSessionExistingUser() {
+    fun testCurrentSessionExistingUser() = runTest {
         var userInfo = dummyUserInfoEntity()
         var listInfo = dummyListInfoEntity()
         var userProperties = dummyUserProperties()
-        every { repository.getUserInfo() } returns userInfo
-        every { repository.getListInfo() } returns listInfo
-        every { repository.getUserProperties() } returns userProperties
+        everySuspend { repository.getUserInfo() } returns userInfo
+        everySuspend { repository.getListInfo() } returns listInfo
+        everySuspend { repository.getUserProperties() } returns userProperties
 
         val userSession = service?.currentUserSession()
         assertNotNull(userSession)
@@ -73,16 +76,37 @@ class SessionServiceImplTest {
         var userInfo =  dummyUserInfoEntity()
         var listInfo =  dummyListInfoEntity()
         var userProperties = dummyUserProperties()
-        every { repository.getUserInfo() } returns userInfo
-        every { repository.getListInfo() } returns listInfo
-        every { repository.getUserProperties() } returns userProperties
+        everySuspend { repository.getUserInfo() } returns userInfo
+        everySuspend { repository.getListInfo() } returns listInfo
+        everySuspend { repository.getUserProperties() } returns userProperties
 
         val savedUserInfo = Capture.slot<UserInfo>()
-        every {repository.updateUserInfo(capture(savedUserInfo))} returns Unit
+        everySuspend {repository.updateUserInfo(capture(savedUserInfo))} returns Unit
 
         service?.setUserToken("BRAND NEW TOKEN")
         assertNotNull(savedUserInfo.get())
         assertEquals("BRAND NEW TOKEN", savedUserInfo.get().userToken,)
+    }
+
+    @Test
+    fun `stress test concurrent session updates`() = runTest {
+        val userInfo = dummyUserInfoEntity()
+        val listInfo = dummyListInfoEntity()
+        val userProperties = dummyUserProperties()
+
+        everySuspend { repository.getUserInfo() } returns userInfo
+        everySuspend { repository.getListInfo() } returns listInfo
+        everySuspend { repository.getUserProperties() } returns userProperties
+        everySuspend { repository.updateUserInfo(any()) } returns Unit
+
+        val jobs = List(100) { i ->
+            launch {
+                service?.setUserName("user $i")
+                service?.setUserToken("token $i")
+                service?.currentUserSession()
+            }
+        }
+        jobs.forEach { it.join() }
     }
 
     private fun dummyUserInfoEntity(): UserInfoEntity? {
