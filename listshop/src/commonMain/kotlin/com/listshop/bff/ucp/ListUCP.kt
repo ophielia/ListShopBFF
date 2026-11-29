@@ -8,6 +8,7 @@ import com.listshop.bff.services.ListService
 import com.listshop.bff.services.SessionService
 import com.listshop.bff.usecases.list.CheckOffItem
 import com.listshop.bff.usecases.list.GetCurrentList
+import com.listshop.bff.usecases.list.SetCurrentList
 
 class ListUCP internal constructor(
     private val listService: ListService,
@@ -21,6 +22,16 @@ class ListUCP internal constructor(
             listService = listService,
             analyticsHandle = analyticsHandle,
             sessionService = sessionService
+        )
+        return useCase.process()
+    }
+
+    @Throws(Exception::class)
+    suspend fun setCurrentList(listId: String): BFFResult<Unit> {
+        val useCase = SetCurrentList(
+            listId = listId,
+            sessionService = sessionService,
+            analyticsHandle = analyticsHandle
         )
         return useCase.process()
     }

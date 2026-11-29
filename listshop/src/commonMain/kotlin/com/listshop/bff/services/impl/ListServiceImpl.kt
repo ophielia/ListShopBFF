@@ -1,6 +1,7 @@
 package com.listshop.bff.services.impl
 
 import com.listshop.analytics.ListShopAnalytics
+import com.listshop.analytics.debug
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.remote.MergeItem
 import com.listshop.bff.data.remote.PostListProperties
@@ -139,7 +140,7 @@ class ListServiceImpl internal constructor(
 
     private suspend fun doRetrieveServerList(): ShoppingList? {
         val serverId = sessionService.currentListSession().serverListId
-
+        listShopAnalytics.debug("retrieving list $serverId")
         return doRetrieveServerListById(serverId ?: "0")
     }
 
@@ -152,7 +153,7 @@ class ListServiceImpl internal constructor(
         return saveLocallyAndReturnList(shoppingList)
     }
 
-    private fun saveLocallyAndReturnList(shoppingList: ShoppingList): ShoppingList {
+    private suspend fun saveLocallyAndReturnList(shoppingList: ShoppingList): ShoppingList {
         // save as local list
         listRepo.saveListLocally(shoppingList)
         // update session info

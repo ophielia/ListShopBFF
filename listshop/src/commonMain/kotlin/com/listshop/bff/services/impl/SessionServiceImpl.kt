@@ -96,7 +96,7 @@ class SessionServiceImpl internal constructor(
         val now = Clock.System.now()
         listInfo.lookupDataLastSynced = now.toString()
         updateListInfo(listInfo)
-        refreshOrInitializeUserSession()
+        refreshOrInitializeListSession()
     }
 
     override fun setCurrentListId(listId: String) {
@@ -108,14 +108,14 @@ class SessionServiceImpl internal constructor(
             listInfo.localListUpdated = tenYearsAgo.toString()
         }
         updateListInfo(listInfo)
-        refreshOrInitializeUserSession()
+        refreshOrInitializeListSession()
     }
 
     override fun setLocalListUpdated(updateString: String) {
         val listInfo = getListInfo()
         listInfo.localListUpdated = updateString
         updateListInfo(listInfo)
-        refreshOrInitializeUserSession()
+        refreshOrInitializeListSession()
     }
 
     override fun setUserProperty(property: String, saveValue: String) {
@@ -133,21 +133,21 @@ class SessionServiceImpl internal constructor(
         val listInfo = getListInfo()
         listInfo.localListUpdated = Clock.System.now().toString()
         updateListInfo(listInfo)
-        refreshOrInitializeUserSession()
+        refreshOrInitializeListSession()
     }
 
     override fun setLocalLastSynced() {
         val listInfo = getListInfo()
         listInfo.localLastSynced = Clock.System.now().toString()
         updateListInfo(listInfo)
-        refreshOrInitializeUserSession()
+        refreshOrInitializeListSession()
     }
 
     override fun setServerListLastSynced() {
         val listInfo = getListInfo()
         listInfo.serverListLastSynced = Clock.System.now().toString()
         updateListInfo(listInfo)
-        refreshOrInitializeUserSession()
+        refreshOrInitializeListSession()
     }
 
     override fun clearUserSession() {
