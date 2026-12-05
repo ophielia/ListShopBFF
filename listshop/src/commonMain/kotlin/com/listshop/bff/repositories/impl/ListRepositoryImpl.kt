@@ -76,7 +76,7 @@ class ListRepositoryImpl(
 
     override suspend fun createAndSaveLocalList(): ShoppingList {
         // get empty list
-        val shoppingList: ShoppingList = ShoppingList.empty()
+        val shoppingList: ShoppingList = ShoppingList.empty().copy(name = "Shopping List")
         // add created, set session
         val now = Clock.System.now().toString()
         shoppingList.created = now

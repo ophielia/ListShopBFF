@@ -1,6 +1,14 @@
 ### LISTSHOP BFF
 
-0.1.32 2026-11
+0.1.37
+Fixed
+* thread safety throughout project
+
+Changed
+* creating a new local list adds a name
+* logout leaves user name, to detect difference between anonymous and logged out
+
+0.1.32-0.1.36 2026-11
 Added
  * add checkedOffCount to ShoppingList, in the context of a list
  * add CheckOffItem use case

@@ -55,8 +55,8 @@ class UserServiceImpl internal constructor(
         // remove local list
         listService.clearLocalList()
 
-        // clear session
-        sessionService.clearUserSession()
+        // clear token in session
+        sessionService.setUserToken(null)
     }
 
     override suspend fun signInUser(userName: String, password: String) = withContext(Dispatchers.Default) {
