@@ -29,8 +29,10 @@ class GetCurrentList(
                 UserSessionState.User ->
                     // server list
                     if (isOnline) {
+                        analyticsHandle.debug("getting list from server")
                         listService.retrieveServerList()
                     } else {
+                        analyticsHandle.debug("getting local list")
                         listService.retrieveOrCreateLocalList()
                     }
 

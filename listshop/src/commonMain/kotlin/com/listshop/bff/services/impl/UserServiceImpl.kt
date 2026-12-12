@@ -1,5 +1,7 @@
 package com.listshop.bff.services.impl
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.bff.data.model.TokenType
 import com.listshop.bff.data.remote.PostGenericPayload
@@ -30,7 +32,7 @@ class UserServiceImpl internal constructor(
     private val sessionService: SessionService,
     private val analyticsHandle: AnalyticsHandle
 ) : UserService {
-    override suspend fun authenticateUser() {
+    override suspend fun authenticateUser() = withContext(Dispatchers.Default) {
         if (sessionService.currentUserSession().userToken == null) {
             //MM errors! how to throw errors!!
         }
@@ -39,7 +41,7 @@ class UserServiceImpl internal constructor(
         //MM nfl - do properties here
     }
 
-    override suspend fun logoutUser(isOffline: Boolean) {
+    override suspend fun logoutUser(isOffline: Boolean) = withContext(Dispatchers.Default) {
         if (sessionService.currentUserSession().userToken == null) {
             throw LoggedOutException("User cannot logout when not logged in")
         }
@@ -53,11 +55,11 @@ class UserServiceImpl internal constructor(
         // remove local list
         listService.clearLocalList()
 
-        // clear session
-        sessionService.clearUserSession()
+        // clear token in session
+        sessionService.setUserToken(null)
     }
 
-    override suspend fun signInUser(userName: String, password: String) {
+    override suspend fun signInUser(userName: String, password: String) = withContext(Dispatchers.Default) {
         val postLoginUser = prepareUserSigninObject(userName, password)
 
         val token = remoteApi.signInUser(postLoginUser)
@@ -70,7 +72,7 @@ class UserServiceImpl internal constructor(
         refreshUserProperties()
     }
 
-    override suspend fun signUpUser(userName: String, password: String) {
+    override suspend fun signUpUser(userName: String, password: String) = withContext(Dispatchers.Default) {
         val postSignupUser = prepareUserObject(userName, password)
         val postDeviceInfo = buildDeviceInfo()
         val postSignUp = PostUserSignup(postSignupUser, postDeviceInfo, true)
@@ -84,16 +86,16 @@ class UserServiceImpl internal constructor(
         sessionService.setUserCreatedOnServerToNow()
     }
 
-    override suspend fun checkUserNameTaken(userName: String): Boolean {
+    override suspend fun checkUserNameTaken(userName: String): Boolean = withContext(Dispatchers.Default) {
         val safeUserName = userName.substring(0, min(255, userName.length))
         if (safeUserName.isEmpty()) {
             throw BadParameterException(message = "user name not given")
         }
         val payload = PostGenericPayload(parameters = arrayOf(safeUserName))
-        return remoteApi.checkUserNameIsTaken(payload = payload);
+        remoteApi.checkUserNameIsTaken(payload = payload)
     }
 
-    override suspend fun updateUserProperty(property: String, value: String) {
+    override suspend fun updateUserProperty(property: String, value: String) = withContext(Dispatchers.Default) {
         val saveValue = value.substring(0, min(255, value.length))
         if (saveValue.isEmpty() || property.isBlank()) {
             throw BadParameterException(message = "property or value are empty")
@@ -108,7 +110,7 @@ class UserServiceImpl internal constructor(
         refreshUserProperties()
     }
 
-    override suspend fun requestPasswordReset(userName: String) {
+    override suspend fun requestPasswordReset(userName: String) = withContext(Dispatchers.Default) {
         val safeUserName = userName.substring(0, min(255, userName.length))
         if ( safeUserName.isBlank()) {
             throw BadParameterException(message = "user name is blank")
@@ -120,7 +122,7 @@ class UserServiceImpl internal constructor(
 
     }
 
-    override suspend fun deleteUser() {
+    override suspend fun deleteUser() = withContext(Dispatchers.Default) {
         if (sessionService.currentUserSession().userToken == null) {
             throw BadParameterException("user is not logged in")
         }
@@ -131,7 +133,7 @@ class UserServiceImpl internal constructor(
     }
 
     @OptIn(ExperimentalEncodingApi::class)
-    override suspend fun changePassword(originalPassword: String, newPassword: String) {
+    override suspend fun changePassword(originalPassword: String, newPassword: String) = withContext(Dispatchers.Default) {
         val safeOriginalPassword = originalPassword.substring(0, min(255, originalPassword.length))
         val safeNewPassword = newPassword.substring(0, min(255, newPassword.length))
 
@@ -141,10 +143,7 @@ class UserServiceImpl internal constructor(
         val encodedOriginal: String = Base64.Default.encode(safeOriginalPassword.toByteArray())
         val encodedNew: String = Base64.Default.encode(safeNewPassword.toByteArray())
         val payload = PostChangePassword(encodedOriginal, encodedNew)
-        return remoteApi.changePassword(payload)
-
-
- 
+        remoteApi.changePassword(payload)
     }
 
     private suspend fun logoutOnServer() {

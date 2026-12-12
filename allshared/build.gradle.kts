@@ -14,6 +14,7 @@ kotlin {
         iosSimulatorArm64()
     ).forEach {
         it.binaries.framework {
+            baseName = "listshop"
             export(project(":listshop"))
             export(project(":analytics"))
             isStatic = true

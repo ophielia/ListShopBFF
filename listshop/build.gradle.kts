@@ -34,7 +34,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(project(":analytics"))
+            api(project(":analytics"))
             implementation(libs.coroutines.core)
             implementation(libs.bundles.ktor.common)
             implementation(libs.multiplatformSettings)

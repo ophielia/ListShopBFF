@@ -4,8 +4,8 @@ import io.ktor.client.*
 import io.ktor.client.statement.*
 
 internal interface ListShopRemoteApi {
-    fun client(token: String?): HttpClient
-    fun token(): String?
+    suspend fun client(token: String?): HttpClient
+    suspend fun token(): String?
     fun buildPath(path: String): String
     suspend fun postRequest(path: String, body: String?): HttpResponse
     suspend fun deleteRequest(path: String): HttpResponse

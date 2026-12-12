@@ -1,5 +1,7 @@
 package com.listshop.bff.services.impl
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.listshop.analytics.AppInfo
 import com.listshop.analytics.ClientType
 import com.listshop.analytics.ListShopAnalytics
@@ -19,7 +21,7 @@ class SyncServiceImpl internal constructor(
     val appInfo: AppInfo,
     val listShopAnalytics: ListShopAnalytics
 ) : SyncService {
-    override suspend fun checkApiCompatibility(connectionStatus: ConnectionStatus): Boolean {
+    override suspend fun checkApiCompatibility(connectionStatus: ConnectionStatus): Boolean = withContext(Dispatchers.Default) {
         val currentVersionString = appInfo.clientVersion ?: "0"
         if (connectionStatus == ConnectionStatus.Online) {
             // get the required version
@@ -27,20 +29,20 @@ class SyncServiceImpl internal constructor(
             val requiredVersionString = requiredVersionForApp(requiredApi, appInfo.clientType)
             val required = SemanticVersion.create(requiredVersionString)
             val actual = SemanticVersion.create(currentVersionString)
-            return SemanticVersion.isGreaterThanOrEquals(actual, required)
+            return@withContext SemanticVersion.isGreaterThanOrEquals(actual, required)
         }
-        return true
+        true
     }
 
-    override suspend fun getClientRequiredVersion(connectionStatus: ConnectionStatus): String {
+    override suspend fun getClientRequiredVersion(connectionStatus: ConnectionStatus): String = withContext(Dispatchers.Default) {
         val currentVersionString = appInfo.clientVersion ?: "0"
         if (connectionStatus == ConnectionStatus.Online) {
             // get the required version
             val requiredApi: ApiRequiredClientVersion = userApi.retrieveRequiredClientVersion()
             val requiredVersionString = requiredVersionForApp(requiredApi, appInfo.clientType)
-            return requiredVersionString
+            return@withContext requiredVersionString
         }
-        return "unknown"
+        "unknown"
     }
 
     private fun requiredVersionForApp(
@@ -53,7 +55,7 @@ class SyncServiceImpl internal constructor(
         }
     }
 
-    override suspend fun syncLookupData(connectionStatus: ConnectionStatus): TagTree {
+    override suspend fun syncLookupData(connectionStatus: ConnectionStatus): TagTree = withContext(Dispatchers.Default) {
         listShopAnalytics.debug("SyncServiceImpl - Begin retrieve Mapping Information sync lookup data")
         // error if offline
         if (connectionStatus == ConnectionStatus.Online) {
@@ -72,15 +74,15 @@ class SyncServiceImpl internal constructor(
 
         // use tag service to build tag tree and return
         // as long as tags are present locally, tag tree can be built
-        return tagService.buildTagTree()
+        tagService.buildTagTree()
     }
 
-    override suspend fun loadMergedShoppingList(connectionStatus: ConnectionStatus): ShoppingList? {
-        return listService.mergeLocalWithServerList()
+    override suspend fun loadMergedShoppingList(connectionStatus: ConnectionStatus): ShoppingList? = withContext(Dispatchers.Default) {
+        listService.mergeLocalWithServerList()
 
     }
 
-    override suspend fun mergeLocalListWithServer() {
+    override suspend fun mergeLocalListWithServer() = withContext(Dispatchers.Default) {
         val hasLocalList = sessionService.currentListSession().localListUpdated != null
         if (hasLocalList) {
             listService.mergeLocalWithServerList()

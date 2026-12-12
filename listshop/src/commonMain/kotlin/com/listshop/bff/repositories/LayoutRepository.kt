@@ -5,9 +5,7 @@ import com.listshop.bff.data.remote.ApiLayoutCategory
 import com.listshop.bff.data.remote.ApiTag
 
 interface LayoutRepository {
-    fun saveLayoutLocally(layout: ApiLayout)
-    fun clearLayoutDataLocally()
-    fun saveCategoryMappingLocally(tag: ApiTag, category: ApiLayoutCategory)
-
-
+    suspend fun saveLayoutLocally(layout: ApiLayout)
+    suspend fun clearLayoutDataLocally()
+    suspend fun saveCategoryMappingLocally(tag: ApiTag, category: ApiLayoutCategory)
 }
