@@ -207,8 +207,6 @@ class SystemInitializeClientTest {
         assertTrue(result.value is TagTree)
     }
 
-
-
     private fun loadStandardListLocally() {
         val apiEmbedded = sampleProvider.fillSample<ApiShoppingList>("standardListAsApi")
         val shoppingList = ShoppingList.create(apiEmbedded)

@@ -59,6 +59,7 @@ internal abstract class BaseServiceLocator(
         ListUCP(
             listService = listService,
             sessionService = sessionService,
+            shoppingListStore = shoppingListStore,
             analyticsHandle = analyticsHandle
         )
     }

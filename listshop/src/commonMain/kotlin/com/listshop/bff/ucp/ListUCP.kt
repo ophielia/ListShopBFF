@@ -1,6 +1,7 @@
 package com.listshop.bff.ucp
 
 import com.listshop.analytics.AnalyticsHandle
+import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.data.bff.BFFResult
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.state.ConnectionStatus
@@ -13,6 +14,7 @@ import com.listshop.bff.usecases.list.SetCurrentList
 class ListUCP internal constructor(
     private val listService: ListService,
     private val sessionService: SessionService,
+    private val shoppingListStore: ShoppingListStore,
     private val analyticsHandle: AnalyticsHandle
 ) {
     @Throws(Exception::class)
@@ -31,6 +33,8 @@ class ListUCP internal constructor(
         val useCase = SetCurrentList(
             listId = listId,
             sessionService = sessionService,
+            listService = listService,
+            shoppingListStore = shoppingListStore,
             analyticsHandle = analyticsHandle
         )
         return useCase.process()

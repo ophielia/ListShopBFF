@@ -81,7 +81,7 @@ class GetCurrentListTest {
         val loggedInUser = databaseTestHelper?.standardUser()
             ?.copy(userName = "george", userToken = "abcdefg", userLastSeen = Clock.System.now().toString())
         databaseTestHelper?.setUser(loggedInUser)
-        databaseTestHelper?.setServerListId("12345")
+        databaseTestHelper?.setServerListId("51210")
 
         val connectionStatus = ConnectionStatus.Online
 
