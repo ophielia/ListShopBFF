@@ -69,6 +69,7 @@ internal abstract class BaseServiceLocator(
             listService = listService,
             userService = userService,
             syncService = syncService,
+            shoppingListStore = shoppingListStore,
             listShopAnalytics = listShopAnalytics,
             analyticsHandle = analyticsHandle
         )

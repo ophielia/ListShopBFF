@@ -1,6 +1,7 @@
 package com.listshop.bff.client.usecases.onboarding
 
 import com.listshop.analytics.*
+import com.listshop.bff.Observables
 import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
 import com.listshop.bff.data.bff.BFFResult
@@ -24,6 +25,7 @@ class SystemInitializeClientTest {
     var baseUrl: String = ""
     var analyticsHandle: AnalyticsHandle? = null
     var databaseTestHelper: TestDatabaseHelper? = null
+    var observables: Observables? = null
 
     val sampleProvider = TestSampleProvider("src/androidHostTest/resources/mock/json/onboarding/launchScreen")
 
@@ -64,6 +66,8 @@ class SystemInitializeClientTest {
         )
         val locator: TestServiceLocator = TestServiceLocator(analyticsHandle!!, appInfo)
         databaseTestHelper = locator.testDBHelper
+
+        observables = locator.observables
 
         useCaseProvider = locator.onboardingUCP
     }
@@ -145,13 +149,38 @@ class SystemInitializeClientTest {
     }
 
     @Test
-    fun `launch online with logged in user, online - should merge list`(): Unit = runBlocking {
-
+    fun `list retrieval failure after merge preserves initialization success`() = runBlocking {
         // setup database / context
         initializeContext()
         val loggedInUser = databaseTestHelper?.standardUser()
         databaseTestHelper?.setUser(loggedInUser)
         loadStandardListLocally()
+
+        // Unmapped requests return 404 for both the selected list and its fallback.
+        mockWebServer.dispatcher = TestDispatcherBuilder("system/initializeClient")
+            .withConfigFile("launchScreenCompatibleConfig.json")
+            .withConfigFile("standardTagConfig.json")
+            .withConfigFile("defaultLayoutConfig.json")
+            .withConfigFile("userLayoutConfig.json")
+            .withConfigFile("mergeListConfig.json")
+            .build()
+
+        val result = useCaseProvider?.systemInitializeClient(ConnectionStatus.Online)
+        assertTrue(result is BFFResult.Success<TagTree>)
+        assertNotNull(result.value)
+        val store = assertNotNull(observables)
+        assertNull(store.currentShoppingList.value)
+    }
+
+    @Test
+    fun `poc - list published -launched online with logged in user, online`(): Unit = runBlocking {
+
+        // setup database / context
+        initializeContext()
+        val loggedInUser = databaseTestHelper?.standardUser()
+        databaseTestHelper?.setUser(loggedInUser)
+        databaseTestHelper?.setServerListId("1234")
+
 
         val anonymousDispatcher = TestDispatcherBuilder("system/initializeClient")
             .withConfigFile("launchScreenCompatibleConfig.json")
@@ -159,6 +188,7 @@ class SystemInitializeClientTest {
             .withConfigFile("defaultLayoutConfig.json")
             .withConfigFile("userLayoutConfig.json")
             .withConfigFile("mergeListConfig.json")
+            .withConfigFile("serverListConfig.json")
             .build()
         mockWebServer.dispatcher = anonymousDispatcher
 
@@ -166,11 +196,17 @@ class SystemInitializeClientTest {
 
         val result = useCaseProvider?.systemInitializeClient(connectionStatus)
 
+        // list 51210 should be available in observable
+        observables?.currentShoppingList.let {
+            assertTrue(it?.value?.externalId == "51210")
+        }
+
         assertNotNull(result)
         assertTrue(result is BFFResult.Success<*>)
         assertNotNull(result.value)
         assertTrue(result.value is TagTree)
     }
+
 
 
     private fun loadStandardListLocally() {

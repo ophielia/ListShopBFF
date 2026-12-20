@@ -3,21 +3,25 @@ package com.listshop.bff.usecases.system
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
 import com.listshop.analytics.error
+import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.data.bff.BFFError
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
 import com.listshop.bff.data.bff.BFFResult
-import com.listshop.bff.data.session.UserSession
 import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.data.state.UserSessionState
+import com.listshop.bff.services.ListService
 import com.listshop.bff.services.SessionService
 import com.listshop.bff.services.SyncService
 import com.listshop.bff.services.TagTree
+import kotlinx.coroutines.CancellationException
 
-class SystemInitializeClient(
+class SystemInitializeClient internal constructor(
     private val connectionStatus: ConnectionStatus,
     private val sessionService: SessionService,
     private val syncService: SyncService,
+    private val listService: ListService,
+    private val shoppingListStore: ShoppingListStore,
     private val analyticsHandle: AnalyticsHandle
 ) {
 
@@ -54,19 +58,26 @@ class SystemInitializeClient(
             return BFFResult.Failure(BFFError.rawErrorFromException(e))
         }
 
-        // merge list if online user
-        try {
-            mergeShoppingListChanges(session, isOnline)
-        } catch (e: Exception) {
-            return BFFResult.Failure(BFFError.rawErrorFromException(e))
+        if (session.sessionState == UserSessionState.User && isOnline) {
+            try {
+                syncService.loadMergedShoppingList(connectionStatus)
+            } catch (e: Exception) {
+                return BFFResult.Failure(BFFError.rawErrorFromException(e))
+            }
+
+            publishCurrentListIfAvailable()
         }
 
         return BFFResult.Success(tagTree)
     }
 
-    private suspend fun mergeShoppingListChanges(session: UserSession, isOnline: Boolean) {
-        if (session.sessionState == UserSessionState.User && isOnline) {
-            syncService.loadMergedShoppingList(connectionStatus)
+    private suspend fun publishCurrentListIfAvailable() {
+        try {
+            listService.retrieveServerList()?.let(shoppingListStore::publish)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            analyticsHandle.error("Failed to publish current list after initialization: ${e.message}")
         }
     }
 

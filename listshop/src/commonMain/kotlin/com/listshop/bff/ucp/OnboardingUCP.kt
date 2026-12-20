@@ -2,6 +2,7 @@ package com.listshop.bff.ucp
 
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.ListShopAnalytics
+import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.data.bff.BFFResult
 import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.data.state.TransitionViewState
@@ -19,6 +20,7 @@ class OnboardingUCP internal constructor(
     private val listService: ListService,
     private val userService: UserService,
     private val syncService: SyncService,
+    private val shoppingListStore: ShoppingListStore,
     private val listShopAnalytics: ListShopAnalytics,
     private val analyticsHandle: AnalyticsHandle
 ) {
@@ -47,6 +49,8 @@ class OnboardingUCP internal constructor(
             connectionStatus = connectionStatus,
             sessionService = sessionService,
             syncService = syncService,
+            listService = listService,
+            shoppingListStore =  shoppingListStore,
             analyticsHandle = analyticsHandle
         )
         return useCase.process()
