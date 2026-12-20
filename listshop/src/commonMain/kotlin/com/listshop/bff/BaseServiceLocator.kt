@@ -35,6 +35,9 @@ internal abstract class BaseServiceLocator(
     protected abstract val clientEngine: HttpClientEngine
     protected abstract val settings: Settings
 
+    private val shoppingListStore = ShoppingListStore()
+    val observables: Observables = ObservablesImpl(shoppingListStore)
+
     override val tagUCP: TagUCP by lazy {
         TagUCP(
             dataRepo = tagRepository,

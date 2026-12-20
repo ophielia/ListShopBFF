@@ -1,5 +1,10 @@
 ### LISTSHOP BFF
 
+0.1.38
+Added
+* online / offline functionality
+* rework bff responsibility to include application state
+
 0.1.37
 Fixed
 * thread safety throughout project

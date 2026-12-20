@@ -35,7 +35,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":analytics"))
-            implementation(libs.coroutines.core)
+            api(libs.coroutines.core)
             implementation(libs.bundles.ktor.common)
             implementation(libs.multiplatformSettings)
             implementation(libs.kotlinx.dateTime)

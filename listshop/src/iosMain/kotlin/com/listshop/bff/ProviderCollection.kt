@@ -10,6 +10,7 @@ import com.listshop.bff.ucp.SystemUCP
 import com.listshop.bff.ucp.TagUCP
 
 data class ProviderCollection (
+    val observables: Observables,
     val onboardingUCP: OnboardingUCP,
     val dashboardUCP: DashboardUCP,
     val systemUCP: SystemUCP,
