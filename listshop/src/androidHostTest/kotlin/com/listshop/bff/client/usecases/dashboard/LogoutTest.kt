@@ -166,7 +166,6 @@ class LogoutTest {
         // assert session is cleared
         val listInfo = databaseTestHelper?.currentListInfo()?.first()
         val userInfo = databaseTestHelper?.currentUserInfo()?.first()
-        assertNull(userInfo?.userName)
         assertNull(userInfo?.userToken)
         assertNull(listInfo?.serverListId)
     }

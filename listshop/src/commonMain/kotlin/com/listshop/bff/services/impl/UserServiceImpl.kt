@@ -56,7 +56,9 @@ class UserServiceImpl internal constructor(
         listService.clearLocalList()
 
         // clear token in session
-        sessionService.setUserToken(null)
+        val userName = sessionService.currentUserSession().userName
+        sessionService.clearSessionData()
+        sessionService.setUserName(userName ?: "")
     }
 
     override suspend fun signInUser(userName: String, password: String) = withContext(Dispatchers.Default) {
@@ -129,7 +131,7 @@ class UserServiceImpl internal constructor(
         // remote call to delete user
         remoteApi.deleteUser()
         // clear user data from session
-        sessionService.clearUserSession()
+        sessionService.clearSessionData()
     }
 
     @OptIn(ExperimentalEncodingApi::class)

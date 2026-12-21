@@ -21,6 +21,6 @@ interface SessionService {
     suspend fun currentListSession(): ListSession
     suspend fun setUserProperty(property: String, saveValue: String)
     suspend fun setUserProperties(propertyMap: Map<String, String>)
-    suspend fun clearUserSession()
+    suspend fun clearSessionData()
     suspend fun currentDishMemory(): DishSessionMemory
 }

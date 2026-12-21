@@ -189,7 +189,7 @@ class SessionServiceImpl internal constructor(
         }
     }
 
-    override suspend fun clearUserSession() = withContext(Dispatchers.Default) {
+    override suspend fun clearSessionData() = withContext(Dispatchers.Default) {
         mutex.withLock {
             clearUserInfo()
             clearListInfo()
@@ -197,6 +197,8 @@ class SessionServiceImpl internal constructor(
             refreshOrInitializeUserSession()
         }
     }
+
+
 
     private suspend fun clearUserProperties() {
         sessionRepo.deleteAllUserProperties()
