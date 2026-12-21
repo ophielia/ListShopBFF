@@ -1,7 +1,7 @@
 // swift-tools-version:5.8
 import PackageDescription
 
-let packageName = "allshared"
+let packageName = "listshop"
 
 let package = Package(
     name: packageName,
