@@ -3,7 +3,7 @@ package com.listshop.bff.usecases.dashboard
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
 import com.listshop.analytics.error
-import com.listshop.bff.data.bff.BFFError
+import com.listshop.bff.data.bff.LegacyBFFError
 import com.listshop.bff.data.bff.BFFResult
 import com.listshop.bff.services.UserService
 
@@ -22,7 +22,7 @@ class UpdateUserProperty(
             return BFFResult.Success(Unit)
         } catch (e: Exception) {
             analyticsHandle.error("Error while updating user property - ${e.message}")
-            return BFFResult.Failure(BFFError.rawErrorFromException(e))
+            return BFFResult.Failure(LegacyBFFError.rawErrorFromException(e))
         }
     }
 }

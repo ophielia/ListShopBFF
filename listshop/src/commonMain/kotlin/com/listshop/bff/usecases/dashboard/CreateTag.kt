@@ -2,8 +2,8 @@ package com.listshop.bff.usecases.dashboard
 
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
-import com.listshop.bff.data.bff.BFFError
-import com.listshop.bff.data.bff.BFFError.Companion.rawErrorFromException
+import com.listshop.bff.data.bff.LegacyBFFError
+import com.listshop.bff.data.bff.LegacyBFFError.Companion.rawErrorFromException
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
 import com.listshop.bff.data.bff.BFFResult
@@ -21,7 +21,7 @@ class CreateTag(
         analyticsHandle.debug("CreateTag - begin use case")
         if (tagName.isBlank() || tagType.isBlank() || parentId.isBlank()) {
             val bfferror =
-                BFFError(BFFErrorType.VALIDATION, BFFErrorSubtype.INVALID_INPUT, "name, type or parentId is blank")
+                LegacyBFFError(BFFErrorType.VALIDATION, BFFErrorSubtype.INVALID_INPUT, "name, type or parentId is blank")
             return BFFResult.Failure(bfferror)
         }
         try {

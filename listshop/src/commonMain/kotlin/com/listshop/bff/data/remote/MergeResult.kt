@@ -11,8 +11,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class MergeResult(
-    @SerialName("mergeResult")
-    val mergeResult: ApiMergeShoppingList,
+    @SerialName("shopping_list")
+    val shoppingList: ApiShoppingList,
 
 )
 

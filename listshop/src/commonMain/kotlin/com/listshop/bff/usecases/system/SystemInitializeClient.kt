@@ -4,7 +4,7 @@ import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
 import com.listshop.analytics.error
 import com.listshop.bff.ShoppingListStore
-import com.listshop.bff.data.bff.BFFError
+import com.listshop.bff.data.bff.LegacyBFFError
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
 import com.listshop.bff.data.bff.BFFResult
@@ -37,7 +37,7 @@ class SystemInitializeClient internal constructor(
         val message =
             "Current version " + sessionService.currentAppInfo().clientVersion + ", Required Version " + requiredVersion
         analyticsHandle.error(message)
-        val bfferror = BFFError(BFFErrorType.API, BFFErrorSubtype.UPGRADE_REQUIRED, message)
+        val bfferror = LegacyBFFError(BFFErrorType.API, BFFErrorSubtype.UPGRADE_REQUIRED, message)
         return BFFResult.Failure(bfferror)
     }
 
@@ -55,14 +55,14 @@ class SystemInitializeClient internal constructor(
         try {
             tagTree = syncLookupData(connectionStatus)
         } catch (e: Exception) {
-            return BFFResult.Failure(BFFError.rawErrorFromException(e))
+            return BFFResult.Failure(LegacyBFFError.rawErrorFromException(e))
         }
 
         if (session.sessionState == UserSessionState.User && isOnline) {
             try {
                 syncService.loadMergedShoppingList(connectionStatus)
             } catch (e: Exception) {
-                return BFFResult.Failure(BFFError.rawErrorFromException(e))
+                return BFFResult.Failure(LegacyBFFError.rawErrorFromException(e))
             }
 
             publishCurrentListIfAvailable()

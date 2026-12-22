@@ -2,8 +2,8 @@ package com.listshop.bff.usecases.onboarding
 
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
-import com.listshop.bff.data.bff.BFFError
-import com.listshop.bff.data.bff.BFFError.Companion.rawErrorFromException
+import com.listshop.bff.data.bff.LegacyBFFError
+import com.listshop.bff.data.bff.LegacyBFFError.Companion.rawErrorFromException
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
 import com.listshop.bff.data.bff.BFFResult
@@ -62,7 +62,7 @@ class SignUp(
             shoppingList = listService.retrieveLocalList()
             if (shoppingList == null || shoppingList.externalId == null) {
                 // this is an error - the user has to have a list
-                val bfferror = BFFError(
+                val bfferror = LegacyBFFError(
                     BFFErrorType.DATABASE,
                     BFFErrorSubtype.DATA_NOT_FOUND,
                     "error after signing up, list retrieval failed"

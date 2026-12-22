@@ -3,7 +3,7 @@ package com.listshop.bff.usecases.dashboard
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
 import com.listshop.analytics.error
-import com.listshop.bff.data.bff.BFFError
+import com.listshop.bff.data.bff.LegacyBFFError
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
 import com.listshop.bff.data.bff.BFFResult
@@ -19,7 +19,7 @@ class UpdateTag(
     suspend fun process(): BFFResult<ShoppingListTag> {
         analyticsHandle.debug("UpdateTag - begin use case")
         if (tagName.isBlank() || tagId.isBlank()) {
-            val bfferror = BFFError(BFFErrorType.VALIDATION, BFFErrorSubtype.INVALID_INPUT, "name or id is blank")
+            val bfferror = LegacyBFFError(BFFErrorType.VALIDATION, BFFErrorSubtype.INVALID_INPUT, "name or id is blank")
             return BFFResult.Failure(bfferror)
         }
         try {
@@ -28,7 +28,7 @@ class UpdateTag(
             return BFFResult.Success(newTag)
         } catch (e: Exception) {
             analyticsHandle.error("Error while creating tag")
-            return BFFResult.Failure(BFFError.rawErrorFromException(e))
+            return BFFResult.Failure(LegacyBFFError.rawErrorFromException(e))
         }
     }
 

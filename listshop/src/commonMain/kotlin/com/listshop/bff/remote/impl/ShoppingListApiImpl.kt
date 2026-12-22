@@ -138,7 +138,7 @@ internal class ShoppingListApiImpl(
 
         val result: MergeResult = response.body()
 
-        return ShoppingList.create(apiValue = result.mergeResult.shoppingList)
+        return ShoppingList.create(apiValue = result.shoppingList)
     }
 
 }

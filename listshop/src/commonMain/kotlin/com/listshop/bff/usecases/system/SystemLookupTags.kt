@@ -3,7 +3,7 @@ package com.listshop.bff.usecases.system
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
 import com.listshop.analytics.error
-import com.listshop.bff.data.bff.BFFError
+import com.listshop.bff.data.bff.LegacyBFFError
 import com.listshop.bff.data.bff.BFFResult
 import com.listshop.bff.data.model.TagList
 import com.listshop.bff.services.TagService
@@ -26,7 +26,7 @@ class SystemLookupTags(
             return BFFResult.Success(value = TagList(tags))
         } catch (e: Exception) {
             analyticsHandle.error("SystemLookupTags - error while searching tags - ${e.message}")
-            return BFFResult.Failure(BFFError.rawErrorFromException(e))
+            return BFFResult.Failure(LegacyBFFError.rawErrorFromException(e))
         }
 
 
