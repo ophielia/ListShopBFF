@@ -9,6 +9,8 @@ fun startSDK(analytics: Analytics, appInfo : AppInfo): SDKHandle {
     val analyticsHandle = initAnalytics(analytics, false)
     val providerCollection = getProviders(analyticsHandle, appInfo)
     return SDKHandle(
+        application = providerCollection.application,
+        lifetime = providerCollection,
         observables = providerCollection.observables,
         tagUCP = providerCollection.tagUCP,
         onboardingUCP = providerCollection.onboardingUCP,

@@ -1,11 +1,11 @@
 package com.listshop.bff.client.usecases.list
 
 import com.listshop.analytics.*
-import com.listshop.bff.Observables
 import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
 import com.listshop.bff.data.bff.BFFResult
 import com.listshop.bff.data.state.ConnectionStatus
+import com.listshop.bff.services.Observables
 import com.listshop.bff.services.TestSampleProvider
 import com.listshop.bff.test.server.TestDispatcherBuilder
 import com.listshop.bff.ucp.ListUCP

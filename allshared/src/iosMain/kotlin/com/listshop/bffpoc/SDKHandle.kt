@@ -1,10 +1,10 @@
 package com.listshop.bffpoc
 
 import com.listshop.analytics.AppAnalytics
-import com.listshop.bff.Application
-import com.listshop.bff.Environment
+import com.listshop.bff.services.Application
+import com.listshop.bff.services.Environment
 import com.listshop.bff.ListShopBFF
-import com.listshop.bff.Observables
+import com.listshop.bff.services.Observables
 import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.services.Capabilities
 import com.listshop.bff.services.SessionService
@@ -18,6 +18,7 @@ import com.listshop.bff.ucp.TagUCP
 
 data class SDKHandle(
     override val environment: Environment,
+    private val lifetime: AutoCloseable,
     override val application: Application,
     override val observables: Observables,
     override val capabilities: Capabilities,
@@ -33,5 +34,6 @@ data class SDKHandle(
     val sessionService: SessionService,
     val appAnalytics: AppAnalytics,
 ) : ListShopBFF {
+    override fun close() = lifetime.close()
 
 }

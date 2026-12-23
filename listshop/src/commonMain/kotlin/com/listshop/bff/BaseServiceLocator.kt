@@ -21,6 +21,7 @@ import com.listshop.bff.ucp.SystemUCP
 import com.listshop.bff.ucp.TagUCP
 import com.russhwolf.settings.Settings
 import io.ktor.client.engine.*
+import kotlinx.coroutines.*
 
 internal const val SETTINGS_KEY = "KMMBridgeKickStartSettings"
 internal const val DB_NAME = "ListshopDb"
@@ -29,14 +30,34 @@ internal abstract class BaseServiceLocator(
     private val analyticsHandle: AnalyticsHandle,
     private val appInfo: AppInfo
 ) :
-    ServiceLocator {
+    ServiceLocator, AutoCloseable {
+
+    private val sdkScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    override fun close() {
+        sdkScope.cancel()
+    }
+
+    val application: Application by lazy {
+        ApplicationImpl(
+            applicationStateStore = ApplicationStateStore(),
+            tagTreeStore = tagTreeStore,
+            listStore = shoppingListStore,
+            sdkScope = sdkScope,
+            sessionService = sessionService,
+            syncService = syncService,
+            tagService = tagService,
+            listService = listService
+        )
+    }
 
     protected abstract val sqlDriver: SqlDriver
     protected abstract val clientEngine: HttpClientEngine
     protected abstract val settings: Settings
 
     private val shoppingListStore = ShoppingListStore()
-    val observables: Observables = ObservablesImpl(shoppingListStore)
+    private val tagTreeStore = TagTreeStore()
+    val observables: Observables = ObservablesImpl(shoppingListStore, tagTreeStore)
 
     override val tagUCP: TagUCP by lazy {
         TagUCP(
@@ -150,7 +171,8 @@ internal abstract class BaseServiceLocator(
             listService = listService,
             layoutService = layoutService,
             appInfo = appInfo,
-            listShopAnalytics = listShopAnalytics
+            listShopAnalytics = listShopAnalytics,
+            analyticsHandle = analyticsHandle
         )
     }
 

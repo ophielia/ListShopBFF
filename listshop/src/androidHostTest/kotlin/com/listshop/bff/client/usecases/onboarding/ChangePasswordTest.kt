@@ -59,24 +59,7 @@ class ChangePasswordTest {
             }
             analyticsHandle = initDummyAnalytics(analytics)
         }
-        val tagUCP = tagUCPStartup(analyticsHandle!!, appInfo)
-        val onboardingUCP = onboardingUCPStartup(analyticsHandle!!, appInfo)
-        val dashboardUCP = dashboardUCPStartup(analyticsHandle!!, appInfo)
-        val listUCP = listUCPStartup(analyticsHandle!!, appInfo)
-        val listManagementUCP = listManagementUCPStartup(analyticsHandle!!, appInfo)
-        val sessionService = sessionServiceStartup(analyticsHandle!!, appInfo)
-        val sdkHandle: SDKHandle = SDKHandle(
-            appAnalytics = analyticsHandle!!.appAnalytics,
-            tagUCP = tagUCP,
-            sessionService = sessionService,
-            onboardingUCP = onboardingUCP,
-            dashboardUCP = dashboardUCP,
-            listManagementUCP = listManagementUCP,
-            listUCP = listUCP
-
-        )
-
-        useCaseProvider = sdkHandle.dashboardUCP
+        useCaseProvider = dashboardUCPStartup(analyticsHandle!!, appInfo)
         testInitialized = true;
     }
 

@@ -7,18 +7,15 @@ import com.listshop.bff.data.bff.LegacyBFFEvent
 import com.listshop.bff.data.state.UserSessionState
 import com.listshop.bff.exceptions.NonProvisionedException
 import com.listshop.bff.services.*
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 internal class ApplicationImpl(
     private val applicationStateStore: ApplicationStateStore,
     private val tagTreeStore: TagTreeStore,
     private val listStore: ShoppingListStore,
-    private val observables: Observables,
+    private val sdkScope: CoroutineScope,
     private val sessionService: SessionService,
     private val syncService: SyncService,
     private val tagService: TagService,
@@ -26,85 +23,69 @@ internal class ApplicationImpl(
 ) : Application {
 
     override fun initialize() {
-        val currentState = applicationStateStore.currentApplicationState.value
-        when (currentState.initialization) {
-            InitializationState.Initializing,
-            InitializationState.Ready -> return  // Exits initialize()
-            else -> Unit                         // Does nothing
+        if (!sdkScope.isActive || !applicationStateStore.tryStartInitialization()) return
+
+        sdkScope.launch {
+            val result = try {
+                initializeApplication()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: NonProvisionedException) {
+                InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable)
+            } catch (e: Exception) {
+                InitializationState.Failed(InitializationFailure.UnexpectedError)
+            }
+            ensureActive()
+            applicationStateStore.updateInitializationState(result)
         }
+    }
 
-        applicationStateStore.updateInitializationState(InitializationState.Initializing)
-
-        // determine authentication state
-        val userSession = runBlocking {
-            sessionService.setUserLastSeenToNow()
-            return@runBlocking sessionService.currentUserSession()
+    private suspend fun initializeApplication(): InitializationState {
+        initializeSession()
+        if (state.value.connectivity == ConnectivityState.Online) {
+            if (!syncService.checkClientApiCompatibility()) {
+                return InitializationState.Failed(InitializationFailure.UpgradeRequired)
+            }
+            initializeOnline()
+        } else {
+            initializeOffline()
         }
+        return InitializationState.Ready
+    }
 
+    private suspend fun initializeSession() {
+        sessionService.setUserLastSeenToNow()
+        val userSession = sessionService.currentUserSession()
         val authenticationState = when (userSession.sessionState) {
             UserSessionState.User -> AuthenticationState.Authenticated
             UserSessionState.UserLoggedOut -> AuthenticationState.LoggedOut
             UserSessionState.Anon, UserSessionState.AnonNoList -> AuthenticationState.Anonymous
         }
+        currentCoroutineContext().ensureActive()
         applicationStateStore.updateAuthenticationState(authenticationState)
-
-        when (currentState.connectivity) {
-            ConnectivityState.Online -> doOnlineInitialization()
-            else -> doOfflineInitialization()
-        }
     }
 
-
-    private fun doOfflineInitialization() {
-        runBlocking {
-            // publish tag tree
-            try {
-
-                val tagTree = tagService.buildTagTree()
-                tagTreeStore.publish(tagTree)
-
-            } catch (e: NonProvisionedException) {
-                failInitialization(InitializationFailure.ReferenceDataUnavailable)
-            }
-            // publish local list
-            val shoppingList = listService.retrieveLocalList()
-            listStore.publish(shoppingList)
-        }
+    private suspend fun initializeOffline() {
+        val tree = tagService.buildTagTree()
+        val list = listService.retrieveOrCreateLocalList()
+        currentCoroutineContext().ensureActive()
+        tagTreeStore.publish(tree)
+        listStore.publish(list)
     }
 
-    private fun doOnlineInitialization() {
-        // determine compatibility
-        if (!clientIsCompatible()) {
-            return failInitialization(InitializationFailure.UpgradeRequired)
-        }
-        // refresh tag data
-        CoroutineScope(Dispatchers.Default).launch {
+    private suspend fun initializeOnline() = coroutineScope {
+        val pendingTree = async {
             syncService.refreshLookupData()
-            val tagTree = tagService.buildTagTree()
-            tagTreeStore.publish(tagTree)
+            tagService.buildTagTree()
         }
-
-        val currentState = applicationStateStore.currentApplicationState.value
-        CoroutineScope(Dispatchers.Default).launch {
-            val shoppingList = when (currentState.authentication) {
-                AuthenticationState.Authenticated -> listService.retrieveServerList()
-                else -> listService.retrieveLocalList()
-            }
-            if (shoppingList != null) {
-                listStore.publish(shoppingList)
-            }
+        val list = when (state.value.authentication) {
+            AuthenticationState.Authenticated -> listService.retrieveServerList()
+            else -> listService.retrieveOrCreateLocalList()
         }
-
-
-    }
-
-
-    private fun failInitialization(reason: InitializationFailure) {
-        applicationStateStore.updateInitializationState(InitializationState.Failed(reason = reason))
-    }
-
-    private fun clientIsCompatible(): Boolean {
-        return runBlocking { syncService.checkClientApiCompatibility() }
+        val tree = pendingTree.await()
+        ensureActive()
+        tagTreeStore.publish(tree)
+        if (list != null) listStore.publish(list)
     }
 
     override val state: StateFlow<ApplicationState>

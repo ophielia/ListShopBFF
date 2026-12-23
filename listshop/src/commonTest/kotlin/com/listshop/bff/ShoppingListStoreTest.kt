@@ -1,6 +1,7 @@
 package com.listshop.bff
 
 import com.listshop.bff.data.model.ShoppingList
+import com.listshop.bff.services.Observables
 import com.listshop.bff.services.impl.ObservablesImpl
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -17,7 +18,7 @@ import kotlin.test.assertNull
 class ShoppingListStoreTest {
     @Test
     fun startsWithoutAListAndExposesOnlyReadAccess() {
-        val observables: Observables = ObservablesImpl(ShoppingListStore())
+        val observables: Observables = ObservablesImpl(ShoppingListStore(), TagTreeStore())
 
         assertNull(observables.currentShoppingList.value)
         assertFalse(observables.currentShoppingList is MutableStateFlow<*>)
@@ -26,7 +27,8 @@ class ShoppingListStoreTest {
     @Test
     fun existingAndNewSubscribersSeeTheLatestList() = runTest {
         val store = ShoppingListStore()
-        val observables = ObservablesImpl(store)
+        val tagStore = TagTreeStore()
+        val observables = ObservablesImpl(store, tagStore)
         val firstList = ShoppingList.empty().copy(externalId = "1")
         val secondList = ShoppingList.empty().copy(externalId = "2")
         store.publish(firstList)

@@ -14,6 +14,9 @@ fun startSDK(analytics: Analytics, context: Context,
     val locator = AndroidServiceLocator(context, analyticsHandle, appInfo)
 
     return SDKHandle(
+        application = locator.application,
+        lifetime = locator,
+        observables = locator.observables,
         appAnalytics = analyticsHandle.appAnalytics,
         tagUCP = locator.tagUCP,
         sessionService = locator.sessionService,

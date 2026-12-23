@@ -5,14 +5,8 @@ import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.AppInfo
 import com.listshop.analytics.ClientType
 import com.listshop.analytics.initDummyAnalytics
-import com.listshop.bff.SDKHandle
-import com.listshop.bff.dashboardUCPStartup
 import com.listshop.bff.data.bff.BFFResult
-import com.listshop.bff.listManagementUCPStartup
-import com.listshop.bff.listUCPStartup
 import com.listshop.bff.onboardingUCPStartup
-import com.listshop.bff.sessionServiceStartup
-import com.listshop.bff.tagUCPStartup
 import com.listshop.bff.test.server.TestDispatcherBuilder
 import com.listshop.bff.ucp.OnboardingUCP
 import kotlinx.coroutines.runBlocking
@@ -73,24 +67,7 @@ class CheckUserNameTakenTest {
             }
             analyticsHandle = initDummyAnalytics(analytics)
         }
-        val tagUCP = tagUCPStartup(analyticsHandle!!, appInfo)
-        val onboardingUCP = onboardingUCPStartup(analyticsHandle!!, appInfo)
-        val dashboardUCP = dashboardUCPStartup(analyticsHandle!!, appInfo)
-        val listUCP = listUCPStartup(analyticsHandle!!, appInfo)
-        val listManagementUCP = listManagementUCPStartup(analyticsHandle!!, appInfo)
-        val sessionService = sessionServiceStartup(analyticsHandle!!, appInfo)
-        val sdkHandle: SDKHandle = SDKHandle(
-            appAnalytics = analyticsHandle!!.appAnalytics,
-            tagUCP = tagUCP,
-            sessionService = sessionService,
-            onboardingUCP = onboardingUCP,
-            dashboardUCP = dashboardUCP,
-            listManagementUCP = listManagementUCP,
-            listUCP = listUCP
-
-        )
-
-        useCaseProvider = sdkHandle.onboardingUCP
+        useCaseProvider = onboardingUCPStartup(analyticsHandle!!, appInfo)
         testInitialized = true;
     }
 
