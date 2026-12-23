@@ -9,3 +9,5 @@ class LoginException(message: String? = null, cause: Throwable? = null) : Authen
 class SignUpException(message: String? = null, cause: Throwable? = null) : AuthenticationException(message, cause)
 
 class LogoutException(message: String? = null, cause: Throwable? = null) : AuthenticationException(message, cause)
+
+class NonProvisionedException(message: String? = null, cause: Throwable? = null) : AuthenticationException(message, cause)

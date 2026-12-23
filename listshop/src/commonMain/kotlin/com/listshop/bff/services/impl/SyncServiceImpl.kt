@@ -1,16 +1,14 @@
 package com.listshop.bff.services.impl
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import com.listshop.analytics.AppInfo
-import com.listshop.analytics.ClientType
-import com.listshop.analytics.ListShopAnalytics
+import com.listshop.analytics.*
 import com.listshop.bff.data.model.SemanticVersion
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.remote.ApiRequiredClientVersion
 import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.remote.UserApi
 import com.listshop.bff.services.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class SyncServiceImpl internal constructor(
     private val sessionService: SessionService,
@@ -19,31 +17,53 @@ class SyncServiceImpl internal constructor(
     private val listService: ListService,
     private val layoutService: LayoutService,
     val appInfo: AppInfo,
-    val listShopAnalytics: ListShopAnalytics
+    val listShopAnalytics: ListShopAnalytics,
+    private val analyticsHandle: AnalyticsHandle
 ) : SyncService {
-    override suspend fun checkApiCompatibility(connectionStatus: ConnectionStatus): Boolean = withContext(Dispatchers.Default) {
+
+
+    override suspend fun checkClientApiCompatibility(): Boolean = withContext(Dispatchers.Default) {
         val currentVersionString = appInfo.clientVersion ?: "0"
-        if (connectionStatus == ConnectionStatus.Online) {
-            // get the required version
-            val requiredApi: ApiRequiredClientVersion = userApi.retrieveRequiredClientVersion()
-            val requiredVersionString = requiredVersionForApp(requiredApi, appInfo.clientType)
-            val required = SemanticVersion.create(requiredVersionString)
-            val actual = SemanticVersion.create(currentVersionString)
-            return@withContext SemanticVersion.isGreaterThanOrEquals(actual, required)
+
+        // get the required version
+        val requiredApi: ApiRequiredClientVersion = userApi.retrieveRequiredClientVersion()
+        val requiredVersionString = requiredVersionForApp(requiredApi, appInfo.clientType)
+        val required = SemanticVersion.create(requiredVersionString)
+        val actual = SemanticVersion.create(currentVersionString)
+        val compatible = SemanticVersion.isGreaterThanOrEquals(actual, required)
+        if (!compatible) {
+            val message = "Current version $currentVersionString, Required Version $requiredVersionString"
+            analyticsHandle.error(message)
         }
-        true
+        return@withContext compatible
+
     }
 
-    override suspend fun getClientRequiredVersion(connectionStatus: ConnectionStatus): String = withContext(Dispatchers.Default) {
-        val currentVersionString = appInfo.clientVersion ?: "0"
-        if (connectionStatus == ConnectionStatus.Online) {
-            // get the required version
-            val requiredApi: ApiRequiredClientVersion = userApi.retrieveRequiredClientVersion()
-            val requiredVersionString = requiredVersionForApp(requiredApi, appInfo.clientType)
-            return@withContext requiredVersionString
+    override suspend fun checkApiCompatibility(connectionStatus: ConnectionStatus): Boolean =
+        withContext(Dispatchers.Default) {
+            val currentVersionString = appInfo.clientVersion ?: "0"
+            if (connectionStatus == ConnectionStatus.Online) {
+                // get the required version
+                val requiredApi: ApiRequiredClientVersion = userApi.retrieveRequiredClientVersion()
+                val requiredVersionString = requiredVersionForApp(requiredApi, appInfo.clientType)
+                val required = SemanticVersion.create(requiredVersionString)
+                val actual = SemanticVersion.create(currentVersionString)
+                return@withContext SemanticVersion.isGreaterThanOrEquals(actual, required)
+            }
+            true
         }
-        "unknown"
-    }
+
+    override suspend fun getClientRequiredVersion(connectionStatus: ConnectionStatus): String =
+        withContext(Dispatchers.Default) {
+            val currentVersionString = appInfo.clientVersion ?: "0"
+            if (connectionStatus == ConnectionStatus.Online) {
+                // get the required version
+                val requiredApi: ApiRequiredClientVersion = userApi.retrieveRequiredClientVersion()
+                val requiredVersionString = requiredVersionForApp(requiredApi, appInfo.clientType)
+                return@withContext requiredVersionString
+            }
+            "unknown"
+        }
 
     private fun requiredVersionForApp(
         requiredApi: ApiRequiredClientVersion,
@@ -55,32 +75,50 @@ class SyncServiceImpl internal constructor(
         }
     }
 
-    override suspend fun syncLookupData(connectionStatus: ConnectionStatus): TagTree = withContext(Dispatchers.Default) {
-        listShopAnalytics.debug("SyncServiceImpl - Begin retrieve Mapping Information sync lookup data")
-        // error if offline
-        if (connectionStatus == ConnectionStatus.Online) {
-            // only refreshes data if we're online
+    override suspend fun refreshLookupData() =
+        withContext(Dispatchers.Default) {
+            listShopAnalytics.debug("SyncServiceImpl - Begin retrieve Mapping Information sync lookup data")
 
-            // remote call to retrieve tag lookup data (array of ApiTagLookup objects)
-            tagService.retrieveTagsAndSaveLocally()
+                // remote call to retrieve tag lookup data (array of ApiTagLookup objects)
+                tagService.retrieveTagsAndSaveLocally()
 
-            // remote call to retrieve layout data (array of ApiMappingLayouts objects)
-            // process and save layouts
-            layoutService.retrieveLayoutsAndSaveLocally()
+                // remote call to retrieve layout data (array of ApiMappingLayouts objects)
+                // process and save layouts
+                layoutService.retrieveLayoutsAndSaveLocally()
 
-            // set last local data synced
-            sessionService.setLookupDataLastSyncedToNow()
+                // set last local data synced
+                sessionService.setLookupDataLastSyncedToNow()
+
         }
 
-        // use tag service to build tag tree and return
-        // as long as tags are present locally, tag tree can be built
-        tagService.buildTagTree()
-    }
+    override suspend fun syncLookupData(connectionStatus: ConnectionStatus): TagTree =
+        withContext(Dispatchers.Default) {
+            listShopAnalytics.debug("SyncServiceImpl - Begin retrieve Mapping Information sync lookup data")
+            // error if offline
+            if (connectionStatus == ConnectionStatus.Online) {
+                // only refreshes data if we're online
 
-    override suspend fun loadMergedShoppingList(connectionStatus: ConnectionStatus): ShoppingList? = withContext(Dispatchers.Default) {
-        listService.mergeLocalWithServerList()
+                // remote call to retrieve tag lookup data (array of ApiTagLookup objects)
+                tagService.retrieveTagsAndSaveLocally()
 
-    }
+                // remote call to retrieve layout data (array of ApiMappingLayouts objects)
+                // process and save layouts
+                layoutService.retrieveLayoutsAndSaveLocally()
+
+                // set last local data synced
+                sessionService.setLookupDataLastSyncedToNow()
+            }
+
+            // use tag service to build tag tree and return
+            // as long as tags are present locally, tag tree can be built
+            tagService.buildTagTree()
+        }
+
+    override suspend fun loadMergedShoppingList(connectionStatus: ConnectionStatus): ShoppingList? =
+        withContext(Dispatchers.Default) {
+            listService.mergeLocalWithServerList()
+
+        }
 
     override suspend fun mergeLocalListWithServer() = withContext(Dispatchers.Default) {
         val hasLocalList = sessionService.currentListSession().localListUpdated != null

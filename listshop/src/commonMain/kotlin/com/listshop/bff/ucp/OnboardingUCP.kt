@@ -15,7 +15,7 @@ import com.listshop.bff.usecases.system.LegacySystemGetLaunchScreen
 import com.listshop.bff.usecases.system.SystemGetLaunchScreen
 import com.listshop.bff.usecases.system.SystemInitializeClient
 
-class OnboardingUCP internal constructor(
+class OnboardingUCP internal constructor (
     private val sessionService: SessionService,
     private val listService: ListService,
     private val userService: UserService,

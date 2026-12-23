@@ -12,6 +12,7 @@ import com.listshop.bff.data.remote.PutApiTag
 import com.listshop.bff.db.TagEntity
 import com.listshop.bff.exceptions.InternalDataException
 import com.listshop.bff.exceptions.LoggedOutException
+import com.listshop.bff.exceptions.NonProvisionedException
 import com.listshop.bff.remote.TagApi
 import com.listshop.bff.repositories.TagRepository
 import com.listshop.bff.services.LayoutService
@@ -44,6 +45,9 @@ class TagServiceImpl internal constructor(
         val typesForTreeAsStrings = TagType.entries.map { it.display }
         // get the saved tags
         val lookups = tagRepo.findTagsByTypes(typesForTreeAsStrings)
+        if (lookups.isEmpty()) {
+            throw NonProvisionedException("No tags available in storage")
+        }
         val tagTree = TagTree(lookups)
 
         tagTree

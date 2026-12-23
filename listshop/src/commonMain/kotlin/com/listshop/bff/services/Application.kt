@@ -26,7 +26,7 @@ sealed interface InitializationState {
 
 enum class InitializationFailure {
     ConnectionRequired, ReferenceDataUnavailable,
-    LocalStorageUnavailable, UnexpectedError
+    LocalStorageUnavailable, UnexpectedError, UpgradeRequired
 }
 
 sealed interface ConnectivityState {
