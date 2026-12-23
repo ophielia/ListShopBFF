@@ -37,6 +37,14 @@ internal class ApplicationStateStore {
         currentState.update { it.copy(initialization = state) }
     }
 
+    fun updateSynchronizationState(state: SynchronizationState) {
+        currentState.update { it.copy(synchronization = state) }
+    }
+
+    fun updateConnectivity(state: ConnectivityState) {
+        currentState.update { it.copy(connectivity = state) }
+    }
+
     fun updateAuthenticationState(authenticationState: AuthenticationState) {
         currentState.update { it.copy(authentication = authenticationState) }
     }

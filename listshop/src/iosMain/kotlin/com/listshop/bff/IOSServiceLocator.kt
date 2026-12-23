@@ -20,6 +20,9 @@ fun getProviders(analyticsHandle: AnalyticsHandle, appInfo: AppInfo): ProviderCo
     return ProviderCollection(
         observables = locator.observables,
         application = locator.application,
+        capabilities = locator.capabilities,
+        synchronization = locator.synchronization,
+        environment = locator.environment,
         lifetime = locator,
         appAnalytics = analyticsHandle.appAnalytics,
         tagUCP = locator.tagUCP,

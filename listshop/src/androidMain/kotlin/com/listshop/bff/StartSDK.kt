@@ -15,6 +15,8 @@ fun startSDK(analytics: Analytics, context: Context,
 
     return SDKHandle(
         application = locator.application,
+        environment = locator.environment,
+        capabilities = locator.capabilities,
         lifetime = locator,
         observables = locator.observables,
         appAnalytics = analyticsHandle.appAnalytics,

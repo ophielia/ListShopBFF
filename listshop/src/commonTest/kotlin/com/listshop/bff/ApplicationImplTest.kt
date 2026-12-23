@@ -1,10 +1,12 @@
 package com.listshop.bff
 
+import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.session.UserSession
 import com.listshop.bff.data.state.UserSessionState
 import com.listshop.bff.exceptions.NonProvisionedException
 import com.listshop.bff.services.*
 import com.listshop.bff.services.impl.ApplicationImpl
+import com.listshop.bff.services.impl.EnvironmentImpl
 import dev.mokkery.answering.calls
 import dev.mokkery.everySuspend
 import dev.mokkery.mock
@@ -19,6 +21,10 @@ class ApplicationImplTest {
     private val session = mock<SessionService>()
     private val sync = mock<SyncService>()
     private val lists = mock<ListService>()
+    private val published = ShoppingListStore()
+    private var local: ShoppingList? = null
+    private var selectedId: String? = null
+    private var userState = UserSessionState.User
     private val tree = TagTree()
     private val gate = CompletableDeferred<Unit>()
     private var attempts = 0
@@ -26,12 +32,21 @@ class ApplicationImplTest {
     private var provisioned = true
     private var listLoaded = false
 
-    private fun application(scope: CoroutineScope): Application {
-        store.publish(store.currentApplicationState.value.copy(connectivity = ConnectivityState.Online))
+    private fun TestScope.application(
+        scope: CoroutineScope,
+        listService: ListService = lists,
+        syncService: SyncService = sync,
+        probe: suspend () -> Boolean = { true }
+    ): Application {
+        val environment = EnvironmentImpl(store, backgroundScope, probe)
         everySuspend { session.setUserLastSeenToNow() } calls { Unit }
         everySuspend { session.currentUserSession() } calls {
-            UserSession(null, null, null, null, UserSessionState.User, appVersion = "", appBuild = "", baseUrl = "")
+            UserSession(null, null, null, null, userState, appVersion = "", appBuild = "", baseUrl = "")
         }
+        everySuspend { session.currentListSession() } calls {
+            ListSession(null, null, selectedId, null, null, null)
+        }
+        everySuspend { lists.retrieveLocalList() } calls { local }
         everySuspend { sync.checkClientApiCompatibility() } calls { true }
         everySuspend { sync.refreshLookupData() } calls { Unit }
         everySuspend { lists.retrieveServerList() } calls {
@@ -51,7 +66,121 @@ class ApplicationImplTest {
                 return tree
             }
         }
-        return ApplicationImpl(store, trees, ShoppingListStore(), scope, session, sync, tags, lists)
+        return ApplicationImpl(store, trees, published, scope, session, syncService, tags, listService, environment)
+    }
+
+    @Test
+    fun unavailableServerSkipsCompatibilityAndUsesLocalData() = runTest {
+        val noRequests = object : SyncService by sync {
+            override suspend fun checkClientApiCompatibility(): Boolean = error("Unexpected version request")
+        }
+        val app = application(this, syncService = noRequests) { false }
+        val saved = ShoppingList.empty()
+        everySuspend { lists.retrieveOrCreateLocalList() } calls { saved }
+        gate.complete(Unit)
+        app.initialize()
+        runCurrent()
+        assertSame(saved, published.currentShoppingList.value)
+        assertFalse(listLoaded)
+        assertEquals(InitializationState.Ready, app.state.value.initialization)
+        assertEquals(ConnectivityState.Offline(OfflineReason.ServerUnreachable), app.state.value.connectivity)
+    }
+
+    @Test
+    fun unknownConnectivityChecksCompatibilityAndPublishesMergedList() = runTest {
+        val app = application(this)
+        store.updateConnectivity(ConnectivityState.Unknown)
+        selectedId = "42"
+        local = ShoppingList.empty().copy(externalId = "42")
+        val merged = local!!.copy(name = "Merged")
+        everySuspend { lists.mergeLocalWithServerList() } calls {
+            assertEquals(SynchronizationState.Synchronizing, app.state.value.synchronization)
+            merged
+        }
+        gate.complete(Unit)
+        app.initialize()
+        advanceUntilIdle()
+        assertSame(merged, published.currentShoppingList.value)
+        assertFalse(listLoaded)
+        assertEquals(ConnectivityState.Online, app.state.value.connectivity)
+        assertEquals(SynchronizationState.Idle, app.state.value.synchronization)
+        assertEquals(InitializationState.Ready, app.state.value.initialization)
+    }
+
+    @Test
+    fun retryAfterUnreachableServerChecksCompatibilityAgain() = runTest {
+        var checks = 0
+        val delayedSync = object : SyncService by sync {
+            override suspend fun checkClientApiCompatibility(): Boolean {
+                if (++checks == 1) awaitCancellation()
+                return true
+            }
+        }
+        val app = application(this, syncService = delayedSync) {
+            delay(2_000)
+            true
+        }
+        store.updateConnectivity(ConnectivityState.Unknown)
+        gate.complete(Unit)
+        provisioned = false
+        app.initialize()
+        advanceUntilIdle()
+        runCurrent()
+        assertEquals(5_000L, currentTime)
+        assertEquals(ConnectivityState.Offline(OfflineReason.ServerUnreachable), app.state.value.connectivity)
+        assertEquals(InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable), app.state.value.initialization)
+
+        provisioned = true
+        app.initialize()
+        advanceUntilIdle()
+        assertEquals(2, checks)
+        assertEquals(ConnectivityState.Online, app.state.value.connectivity)
+        assertEquals(InitializationState.Ready, app.state.value.initialization)
+    }
+
+    @Test
+    fun differentLocalListIsNeverMerged() = runTest {
+        val app = application(this)
+        selectedId = "42"
+        local = ShoppingList.empty().copy(externalId = "99")
+        gate.complete(Unit)
+        app.initialize()
+        advanceUntilIdle()
+        assertTrue(listLoaded)
+        assertEquals(InitializationState.Ready, app.state.value.initialization)
+    }
+
+    @Test
+    fun anonymousStartupStaysLocal() = runTest {
+        userState = UserSessionState.Anon
+        val app = application(this)
+        val anonymousList = ShoppingList.empty()
+        everySuspend { lists.retrieveOrCreateLocalList() } calls { anonymousList }
+        gate.complete(Unit)
+        app.initialize()
+        advanceUntilIdle()
+        assertSame(anonymousList, published.currentShoppingList.value)
+        assertFalse(listLoaded)
+    }
+
+    @Test
+    fun timedOutMergeRestoresLocalListWithoutDownloading() = runTest {
+        selectedId = "42"
+        local = ShoppingList.empty().copy(externalId = "42")
+        val slowLists = object : ListService by lists {
+            override suspend fun mergeLocalWithServerList(): ShoppingList? = awaitCancellation()
+        }
+        val app = application(this, slowLists)
+        gate.complete(Unit)
+        app.initialize()
+        runCurrent()
+        assertEquals(SynchronizationState.Synchronizing, app.state.value.synchronization)
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(SynchronizationState.Idle, app.state.value.synchronization)
+        assertEquals(InitializationState.Ready, app.state.value.initialization)
+        assertSame(local, published.currentShoppingList.value)
+        assertFalse(listLoaded)
     }
 
     @Test
@@ -74,8 +203,7 @@ class ApplicationImplTest {
 
     @Test
     fun offlineFailureCanBeRetried() = runTest {
-        val app = application(this)
-        store.publish(app.state.value.copy(connectivity = ConnectivityState.Offline(OfflineReason.NoNetwork)))
+        val app = application(this) { false }
         everySuspend { lists.retrieveOrCreateLocalList() } calls {
             listLoaded = true
             null

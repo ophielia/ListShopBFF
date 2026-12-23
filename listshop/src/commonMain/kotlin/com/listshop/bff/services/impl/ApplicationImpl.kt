@@ -5,7 +5,9 @@ import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.TagTreeStore
 import com.listshop.bff.data.bff.LegacyBFFEvent
 import com.listshop.bff.data.state.UserSessionState
+import com.listshop.bff.exceptions.HttpClientException
 import com.listshop.bff.exceptions.NonProvisionedException
+import com.listshop.bff.exceptions.ServerErrorException
 import com.listshop.bff.services.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.SharedFlow
@@ -19,8 +21,11 @@ internal class ApplicationImpl(
     private val sessionService: SessionService,
     private val syncService: SyncService,
     private val tagService: TagService,
-    private val listService: ListService
+    private val listService: ListService,
+    private val environment: EnvironmentImpl
 ) : Application {
+
+    private val coordinator = SynchronizationCoordinator(applicationStateStore, sessionService, listService)
 
     override fun initialize() {
         if (!sdkScope.isActive || !applicationStateStore.tryStartInitialization()) return
@@ -42,15 +47,28 @@ internal class ApplicationImpl(
 
     private suspend fun initializeApplication(): InitializationState {
         initializeSession()
-        if (state.value.connectivity == ConnectivityState.Online) {
-            if (!syncService.checkClientApiCompatibility()) {
-                return InitializationState.Failed(InitializationFailure.UpgradeRequired)
-            }
-            initializeOnline()
-        } else {
-            initializeOffline()
+        when (checkStartupCompatibility()) {
+            false -> return InitializationState.Failed(InitializationFailure.UpgradeRequired)
+            true -> initializeOnline()
+            null -> initializeOffline()
         }
         return InitializationState.Ready
+    }
+
+    private suspend fun checkStartupCompatibility(): Boolean? {
+        val compatible = try {
+            withTimeoutOrNull(5_000) {
+                if (!environment.checkAtStartup()) return@withTimeoutOrNull null
+                syncService.checkClientApiCompatibility()
+            }
+        } catch (e: HttpClientException) {
+            currentCoroutineContext().ensureActive()
+            null
+        } catch (e: ServerErrorException) {
+            null
+        }
+        if (compatible == null) environment.reportUnreachable()
+        return compatible.takeIf { state.value.connectivity == ConnectivityState.Online }
     }
 
     private suspend fun initializeSession() {
@@ -78,10 +96,7 @@ internal class ApplicationImpl(
             syncService.refreshLookupData()
             tagService.buildTagTree()
         }
-        val list = when (state.value.authentication) {
-            AuthenticationState.Authenticated -> listService.retrieveServerList()
-            else -> listService.retrieveOrCreateLocalList()
-        }
+        val list = coordinator.loadOnlineList()
         val tree = pendingTree.await()
         ensureActive()
         tagTreeStore.publish(tree)

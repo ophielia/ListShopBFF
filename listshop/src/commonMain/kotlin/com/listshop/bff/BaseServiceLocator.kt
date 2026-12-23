@@ -36,11 +36,20 @@ internal abstract class BaseServiceLocator(
 
     override fun close() {
         sdkScope.cancel()
+        if (readinessApi.isInitialized()) readinessApi.value.close()
     }
+
+    private val applicationStateStore = ApplicationStateStore()
+    private val capabilityStateStore = CapabilityStateStore(applicationStateStore.currentApplicationState, sdkScope)
+    val capabilities: Capabilities = CapabilitiesImpl(capabilityStateStore.state)
+    private val readinessApi = lazy { ReadinessApi(clientEngine, appInfo.baseUrl) }
+    val synchronization: Synchronization = SynchronizationImpl()
+    val environment = EnvironmentImpl(applicationStateStore, sdkScope) { readinessApi.value.isReady() }
 
     val application: Application by lazy {
         ApplicationImpl(
-            applicationStateStore = ApplicationStateStore(),
+            applicationStateStore = applicationStateStore,
+            environment = environment,
             tagTreeStore = tagTreeStore,
             listStore = shoppingListStore,
             sdkScope = sdkScope,
