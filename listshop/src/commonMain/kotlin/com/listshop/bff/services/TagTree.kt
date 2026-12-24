@@ -1,6 +1,5 @@
 package com.listshop.bff.services
 
-import com.listshop.bff.data.model.ShoppingListTag
 import com.listshop.bff.data.model.TagTreeDescendantType
 import com.listshop.bff.data.model.TagTreeDisplay
 import com.listshop.bff.data.model.TagTreeNode
@@ -8,62 +7,43 @@ import com.listshop.bff.data.model.TagTreeNodeType
 import com.listshop.bff.data.model.TagType
 import com.listshop.bff.db.TagEntity
 
-class TagTree() {
-    var stringLookupDictionary = hashMapOf<String, TagTreeNode>()
-    val BASE_GROUP = 0L
-    val BASE_GROUP_STRING = "0"
-    val ABBREVIATED_DISPLAY_COUNT = 15
+class TagTree {
 
-    init {
-        // will initialize private lookup dictionary to null
-        stringLookupDictionary = hashMapOf()
+    private val lookupDictionary : Map<String, TagTreeNode>
+    private val BASE_GROUP_STRING = "0"
+
+    constructor() {
+        lookupDictionary = emptyMap()
     }
 
-    // secondary constructor
-    constructor(tagList: List<TagEntity>) : this() {
-        // will fill in object based on passed list
-        val baseTag = TagTreeDisplay(
-            name = "All",
-            id = BASE_GROUP_STRING,
-            tagType = TagType.EMPTY
-        )
-        val baseNode = TagTreeNode(display = baseTag, parentId = "-99")
-        stringLookupDictionary.put(BASE_GROUP_STRING, baseNode)
+    constructor(tagList: List<TagEntity>)  {
+        lookupDictionary = buildMap {
+            // will fill in object based on passed list
+            val baseTag = TagTreeDisplay(
+                name = "All",
+                id = BASE_GROUP_STRING,
+                tagType = TagType.EMPTY
+            )
+            val baseNode = TagTreeNode(display = baseTag, parentId = "-99")
+            put(BASE_GROUP_STRING, baseNode)
 
-        for (tag in tagList) {
-            val tagTreeNode = createOrUpdateNode(tag)
-            // set node in parent
-            addNodeToParent(tagTreeNode, tag.parentId ?: "-1")
+            for (tag in tagList) {
+                val tagTreeNode = createOrUpdateNode(tag)
+                // set node in parent
+                addNodeToParent(tagTreeNode, tag.parentId ?: "-1")
+            }
+
+            // sift tags in each of the nodes
+            siftNodes()
+
         }
 
-        // sift tags in each of the nodes
-        siftNodes()
     }
 
-    private fun siftNodes() {
-        stringLookupDictionary.entries.forEach { entry -> entry.value.processChildren() }
-        stringLookupDictionary.entries.forEach { entry -> entry.value.rawChildren = emptyList() }
-    }
 
-    fun append(tag: ShoppingListTag, parentId: String, tagType: TagType) {
-        if (!stringLookupDictionary.containsKey(parentId)) {
-            return
-        }
-        val newDisplay = TagTreeDisplay(
-            name = tag.display,
-            id = tag.externalId,
-            isGroup = false,
-            isUserTag = tag.isUser ?: false,
-            tagType = tagType,
-        )
-        val newNode = TagTreeNode(newDisplay, parentId)
-        stringLookupDictionary.put(tag.externalId, newNode)
-        val parentNode = stringLookupDictionary.get(parentId)
-        parentNode?.tags += newNode
-    }
 
     fun isFilled(): Boolean {
-        return stringLookupDictionary.size > 0
+        return lookupDictionary.size > 0
     }
 
     fun contentList(
@@ -73,7 +53,7 @@ class TagTree() {
         tagTypes: List<TagType>? = null,
         descendantType: TagTreeDescendantType = TagTreeDescendantType.ALL
     ): List<TagTreeDisplay> {
-        val contentNode = stringLookupDictionary[id] ?: return emptyList()
+        val contentNode = lookupDictionary[id] ?: return emptyList()
 
         var simpleList : MutableList<TagTreeDisplay> = when (nodeType) {
             TagTreeNodeType.ALL -> {
@@ -116,34 +96,43 @@ class TagTree() {
         }
     }
 
-    private fun addNodeToParent(tagTreeNode: TagTreeNode, parentId: String) {
-        // get parent node
-        if (!stringLookupDictionary.containsKey(parentId)) {
-            stringLookupDictionary[parentId] = TagTreeNode.empty()
-        }
-        val parentNode = stringLookupDictionary[parentId]!!
 
-        // add node to raw children
-        parentNode.addChild(tagTreeNode)
+
+
+
+
+}
+
+private fun MutableMap<String, TagTreeNode>.createOrUpdateNode(tag: TagEntity): TagTreeNode {
+    val tagId = tag.externalId ?: "-1"
+    val parentId = tag.parentId ?: "-1"
+    if (containsKey(tagId)) {
+        // node exists - update display
+        var node = this[tagId]
+        node?.display?.updateFromTag(tag)
+        node?.parentId = parentId
+    } else {
+        // no node - create one
+        val tagTreeDisplay = TagTreeDisplay.create(tag)
+        val tagTreeNode = TagTreeNode(display = tagTreeDisplay, parentId = parentId)
+        // set node in lookupDictionary
+        this[tagId] = tagTreeNode
     }
+    return this[tagId]!!
+}
 
-    private fun createOrUpdateNode(tag: TagEntity): TagTreeNode {
-        val tagId = tag.externalId ?: "-1"
-        val parentId = tag.parentId ?: "-1"
-        if (stringLookupDictionary.containsKey(tagId)) {
-            // node exists - update display
-            var node = stringLookupDictionary[tagId]
-            node?.display?.updateFromTag(tag)
-            node?.parentId = parentId
-        } else {
-            // no node - create one
-            val tagTreeDisplay = TagTreeDisplay.create(tag)
-            val tagTreeNode = TagTreeNode(display = tagTreeDisplay, parentId = parentId)
-            // set node in lookupDictionary
-            stringLookupDictionary[tagId] = tagTreeNode
-        }
-        return stringLookupDictionary.get(tagId)!!
+private fun MutableMap<String, TagTreeNode>.addNodeToParent(tagTreeNode: TagTreeNode, parentId: String) {
+    // get parent node
+    if (!containsKey(parentId)) {
+        this[parentId] = TagTreeNode.empty()
     }
+    val parentNode = this[parentId]!!
 
+    // add node to raw children
+    parentNode.addChild(tagTreeNode)
+}
 
+private fun MutableMap<String, TagTreeNode>.siftNodes() {
+    this.entries.forEach { entry -> entry.value.processChildren() }
+    this.entries.forEach { entry -> entry.value.rawChildren = emptyList() }
 }
