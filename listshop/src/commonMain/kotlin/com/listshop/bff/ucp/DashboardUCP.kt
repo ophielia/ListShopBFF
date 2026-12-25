@@ -22,8 +22,8 @@ class DashboardUCP internal constructor(
     suspend fun logout(
         connectionStatus: ConnectionStatus
     ): LegacyBFFResult<TagTree> {
-        val useCase = Logout(connectionStatus, userService, syncService, analyticsHandle)
-        return sessionScopeManager.execute { useCase.process() }
+        val useCase = Logout(connectionStatus, userService, syncService, sessionScopeManager, analyticsHandle)
+        return useCase.process()
     }
 
     @Throws(Exception::class)

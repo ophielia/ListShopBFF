@@ -2,44 +2,39 @@ package com.listshop.bff.usecases.dashboard
 
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
-import com.listshop.analytics.error
-import com.listshop.bff.data.bff.LegacyBFFError.Companion.rawErrorFromException
+import com.listshop.bff.SessionScopeManager
 import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.state.ConnectionStatus
-import com.listshop.bff.exceptions.OfflineException
 import com.listshop.bff.services.SyncService
 import com.listshop.bff.services.TagTree
 import com.listshop.bff.services.UserService
 
-class Logout(
+class Logout internal constructor(
     private val connectionStatus: ConnectionStatus,
     private val userService: UserService,
     private val syncService: SyncService,
+    private val sessionScopeManager: SessionScopeManager,
     private val analyticsHandle: AnalyticsHandle
 ) {
     suspend fun process(): LegacyBFFResult<TagTree> {
         analyticsHandle.debug("Logout - begin use case")
-        try {
-            val isOffline = connectionStatus != ConnectionStatus.Online
+        val isOffline = connectionStatus != ConnectionStatus.Online
 
-            // logout User
-            userService.logoutUser(isOffline)
+        // logout User
+        sessionScopeManager.execute { userService.logoutUser(isOffline) }
 
-            // sync lookup data
-            val tagTree = syncService.syncLookupData(connectionStatus)
-
-            analyticsHandle.debug("Logout - end use case")
-            return LegacyBFFResult.Success(tagTree)
-        } catch (e: Exception) {
-            analyticsHandle.error("Error in Logout process")
-            return LegacyBFFResult.Failure(rawErrorFromException(e))
+        // invalidate session
+        sessionScopeManager.reset()
+        // sync lookup data
+        val tagTree = sessionScopeManager.execute {
+            syncService.syncLookupData(connectionStatus)
         }
+        analyticsHandle.debug("Logout - end use case")
+        return LegacyBFFResult.Success(tagTree)
     }
 
-    private fun checkOnlineStatus(connectionStatus: ConnectionStatus) {
-        if (connectionStatus != ConnectionStatus.Online) {
-            throw OfflineException("User cannot delete account while offline")
-        }
-    }
 }
+
+
+
 

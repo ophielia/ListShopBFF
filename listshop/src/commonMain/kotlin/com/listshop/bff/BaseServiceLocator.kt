@@ -170,6 +170,7 @@ internal abstract class BaseServiceLocator(
         UserServiceImpl(
             remoteApi = userApi,
             sessionService = sessionService,
+            sessionScopeManager = sessionScopeManager,
             listService = listService,
             tagService = tagService,
             analyticsHandle = analyticsHandle

@@ -3,6 +3,7 @@ package com.listshop.bff.services.impl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.listshop.analytics.AnalyticsHandle
+import com.listshop.bff.SessionScopeManager
 import com.listshop.bff.data.model.TokenType
 import com.listshop.bff.data.remote.PostGenericPayload
 import com.listshop.bff.data.remote.ApiDeviceInfo
@@ -30,6 +31,7 @@ class UserServiceImpl internal constructor(
     private val listService: ListService,
     private val tagService: TagService,
     private val sessionService: SessionService,
+    private val sessionScopeManager: SessionScopeManager,
     private val analyticsHandle: AnalyticsHandle
 ) : UserService {
     override suspend fun authenticateUser() = withContext(Dispatchers.Default) {
@@ -59,6 +61,7 @@ class UserServiceImpl internal constructor(
         val userName = sessionService.currentUserSession().userName
         sessionService.clearSessionData()
         sessionService.setUserName(userName ?: "")
+        sessionScopeManager.reset()
     }
 
     override suspend fun signInUser(userName: String, password: String) = withContext(Dispatchers.Default) {
