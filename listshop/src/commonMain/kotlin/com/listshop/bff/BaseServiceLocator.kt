@@ -42,6 +42,7 @@ internal abstract class BaseServiceLocator(
     private val applicationStateStore = ApplicationStateStore()
     private val capabilityStateStore = CapabilityStateStore(applicationStateStore.currentApplicationState, sdkScope)
     private val eventStore = ApplicationEventStore()
+    private val sessionScopeManager = SessionScopeManager(sdkScope)
     val capabilities: Capabilities = CapabilitiesImpl(capabilityStateStore.state)
     private val readinessApi = lazy { ReadinessApi(clientEngine, appInfo.baseUrl) }
     val synchronization: Synchronization = SynchronizationImpl()
@@ -55,6 +56,7 @@ internal abstract class BaseServiceLocator(
             listStore = shoppingListStore,
             sdkScope = sdkScope,
             sessionService = sessionService,
+            sessionScopeManager = sessionScopeManager,
             syncService = syncService,
             tagService = tagService,
             listService = listService
@@ -119,6 +121,7 @@ internal abstract class BaseServiceLocator(
 
     override val dashboardUCP: DashboardUCP by lazy {
         DashboardUCP(
+            sessionScopeManager = sessionScopeManager,
             userService = userService,
             tagService = tagService,
             syncService = syncService,

@@ -1,6 +1,7 @@
 package com.listshop.bff.services.impl
 
 import com.listshop.bff.ApplicationStateStore
+import com.listshop.bff.SessionScopeManager
 import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.TagTreeStore
 import com.listshop.bff.data.bff.BFFEvent
@@ -12,6 +13,7 @@ import com.listshop.bff.services.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.time.Duration.Companion.milliseconds
 
 internal class ApplicationImpl(
     private val applicationStateStore: ApplicationStateStore,
@@ -19,6 +21,7 @@ internal class ApplicationImpl(
     private val listStore: ShoppingListStore,
     private val sdkScope: CoroutineScope,
     private val sessionService: SessionService,
+    private val sessionScopeManager: SessionScopeManager,
     private val syncService: SyncService,
     private val tagService: TagService,
     private val listService: ListService,
@@ -34,7 +37,9 @@ internal class ApplicationImpl(
             val result = try {
                 initializeApplication()
             } catch (e: CancellationException) {
-                throw e
+                // A replaced session can cancel startup while the SDK remains active.
+                ensureActive()
+                InitializationState.NotInitialized
             } catch (e: NonProvisionedException) {
                 InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable)
             } catch (e: Exception) {
@@ -46,18 +51,22 @@ internal class ApplicationImpl(
     }
 
     private suspend fun initializeApplication(): InitializationState {
-        initializeSession()
-        when (checkStartupCompatibility()) {
-            false -> return InitializationState.Failed(InitializationFailure.UpgradeRequired)
-            true -> initializeOnline()
-            null -> initializeOffline()
+        return sessionScopeManager.execute {
+            initializeSession()
+
+            when (checkStartupCompatibility()) {
+                false -> return@execute InitializationState.Failed(InitializationFailure.UpgradeRequired)
+                true -> initializeOnline()
+                null -> initializeOffline()
+            }
+            InitializationState.Ready
         }
-        return InitializationState.Ready
+
     }
 
     private suspend fun checkStartupCompatibility(): Boolean? {
         val compatible = try {
-            withTimeoutOrNull(5_000) {
+            withTimeoutOrNull(5_000.milliseconds) {
                 if (!environment.checkAtStartup()) return@withTimeoutOrNull null
                 syncService.checkClientApiCompatibility()
             }

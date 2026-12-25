@@ -16,6 +16,7 @@ import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ApplicationImplTest {
+    private lateinit var sessions: SessionScopeManager
     private val store = ApplicationStateStore()
     private val trees = TagTreeStore()
     private val session = mock<SessionService>()
@@ -66,7 +67,10 @@ class ApplicationImplTest {
                 return tree
             }
         }
-        return ApplicationImpl(store, trees, published, scope, session, syncService, tags, listService, environment)
+        // Keep session jobs on the test scheduler and dispose them at test teardown.
+        val owner = if (scope === this) CoroutineScope(coroutineContext + SupervisorJob(backgroundScope.coroutineContext.job)) else scope
+        sessions = SessionScopeManager(owner)
+        return ApplicationImpl(store, trees, published, owner, session, sessions, syncService, tags, listService, environment)
     }
 
     @Test
@@ -236,6 +240,27 @@ class ApplicationImplTest {
         advanceUntilIdle()
         assertEquals(InitializationState.Ready, app.state.value.initialization)
         assertEquals(2, attempts)
+    }
+
+    @Test
+    fun replacingSessionDuringStartupAllowsRetry() = runTest {
+        val app = application(this)
+        app.initialize()
+        runCurrent()
+        assertEquals(InitializationState.Initializing, app.state.value.initialization)
+
+        sessions.reset()
+        runCurrent()
+        assertTrue(cancelled)
+        assertNull(trees.currentTagTree.value)
+        assertEquals(InitializationState.NotInitialized, app.state.value.initialization)
+
+        gate.complete(Unit)
+        app.initialize()
+        advanceUntilIdle()
+        assertEquals(2, attempts)
+        assertSame(tree, trees.currentTagTree.value)
+        assertEquals(InitializationState.Ready, app.state.value.initialization)
     }
 
     @Test
