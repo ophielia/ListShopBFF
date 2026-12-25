@@ -5,7 +5,7 @@ import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ListShoppingList
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.state.ConnectionStatus
@@ -90,7 +90,7 @@ class GetAllListsTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.getAllLists(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
         val listOfLists = result.value
         assertNotNull(listOfLists);
     }
@@ -117,7 +117,7 @@ class GetAllListsTest {
         // list 50944 - with crossed off
 
 
-        assertTrue(result is BFFResult.Success<ListShoppingList>)
+        assertTrue(result is LegacyBFFResult.Success<ListShoppingList>)
         val listOfLists = result.value
         assertNotNull(listOfLists);
         val resultMap: Map<String, ShoppingList>? = listOfLists?.list?.associateBy { it.externalId }
@@ -145,8 +145,8 @@ class GetAllListsTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.getAllLists(connectionStatus)
         assertNotNull(result)
-        assertFalse(result is BFFResult.Success<*>)
-        assertTrue(result is BFFResult.Failure)
+        assertFalse(result is LegacyBFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Failure)
         val error = result.error
         assertNotNull(error)
         assertEquals(BFFErrorType.API, error?.type)
@@ -168,9 +168,9 @@ class GetAllListsTest {
 
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.getAllLists(connectionStatus)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
         assertNotNull(result)
-        assertFalse(result is BFFResult.Success<*>)
+        assertFalse(result is LegacyBFFResult.Success<*>)
         val error = result.error
         assertNotNull(error)
         assertEquals(BFFErrorType.OFFLINE, error.type, "Action cannot be done while offline")
@@ -185,7 +185,7 @@ class GetAllListsTest {
 
         var result = useCaseProvider?.getAllLists(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
         val error = result.error
         assertTrue(error.type == BFFErrorType.LOGIN_REQUIRED)
         assertTrue(error.subType == BFFErrorSubtype.LOGIN_REQUIRED)

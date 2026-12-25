@@ -126,7 +126,7 @@ sealed interface SynchronizationState {
 }
 ```
 
-`initialize()` starts work from `NotInitialized`, retries from `Failed` and has no effect while `Initializing` or `Ready`. It returns no `BFFResult`. Observe the state for completion and failure. The failure categories above are examples for the first implementation.
+`initialize()` starts work from `NotInitialized`, retries from `Failed` and has no effect while `Initializing` or `Ready`. It returns no `LegacyBFFResult`. Observe the state for completion and failure. The failure categories above are examples for the first implementation.
 
 `Ready` means the provisioned app is usable, including offline. Incomplete first-time provisioning can produce `Failed`. An unavailable server alone does not prevent a provisioned app from opening its local list. An offline shopper can be `Authenticated` and `Idle`. An authenticated shopper can also have a mandatory decision pending.
 
@@ -142,7 +142,7 @@ sealed interface BFFEvent {
 
 Events describe what happened. Clients choose the localized wording and presentation. Deliver each event to active subscribers, with zero replay and no persistence. An event emitted with no subscribers may be missed. Prefer one application-level observer for user-facing messages to avoid duplicate notifications.
 
-For example, after a confirmed write a refresh can fail with HTTP 500. The original operation stays successful. Publish the saved list and issue one refresh warning. An explicit edit failure already returned through `BFFResult` must not produce a duplicate event. Required decisions and persistent restrictions remain observable until resolved.
+For example, after a confirmed write a refresh can fail with HTTP 500. The original operation stays successful. Publish the saved list and issue one refresh warning. An explicit edit failure already returned through `LegacyBFFResult` must not produce a duplicate event. Required decisions and persistent restrictions remain observable until resolved.
 
 ## Capabilities
 

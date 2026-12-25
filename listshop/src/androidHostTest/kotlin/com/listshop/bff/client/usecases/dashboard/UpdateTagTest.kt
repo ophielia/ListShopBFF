@@ -3,7 +3,7 @@ package com.listshop.bff.client.usecases.dashboard
 import com.listshop.analytics.*
 import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ShoppingListTag
 import com.listshop.bff.data.model.TagType
 import com.listshop.bff.db.TagEntity
@@ -90,7 +90,7 @@ class UpdateTagTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.updateTag(tagId, tagName)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<ShoppingListTag>)
+        assertTrue(result is LegacyBFFResult.Success<ShoppingListTag>)
         val newTag = result.value
 
         assertEquals(tagName, newTag?.display)
@@ -117,7 +117,7 @@ class UpdateTagTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.updateTag(tagId, tagName)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
     }
 
     @Test
@@ -136,7 +136,7 @@ class UpdateTagTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.updateTag(tagId, tagName)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
     }
 
     @Test
@@ -155,7 +155,7 @@ class UpdateTagTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.updateTag(tagId, tagName)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
     }
 
 
@@ -175,7 +175,7 @@ class UpdateTagTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.updateTag(tagId, tagName)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
     }
 
     @Test
@@ -197,7 +197,7 @@ class UpdateTagTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.updateTag(tagId, tagName)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
     }
 
 

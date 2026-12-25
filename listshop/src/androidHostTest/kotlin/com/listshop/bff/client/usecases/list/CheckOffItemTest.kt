@@ -5,7 +5,7 @@ import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.remote.ApiShoppingList
 import com.listshop.bff.data.state.ConnectionStatus
@@ -104,7 +104,7 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<ShoppingList>)
+        assertTrue(result is LegacyBFFResult.Success<ShoppingList>)
         val shoppingList: ShoppingList = result.value
         assertNotNull(shoppingList)
         // doesn't make sense to check the contents, here
@@ -133,7 +133,7 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<ShoppingList>)
+        assertTrue(result is LegacyBFFResult.Success<ShoppingList>)
         val shoppingList: ShoppingList = result.value
         assertNotNull(shoppingList)
         // assert item is checked off
@@ -163,7 +163,7 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<ShoppingList>)
+        assertTrue(result is LegacyBFFResult.Success<ShoppingList>)
         val shoppingList: ShoppingList = result.value
         assertNotNull(shoppingList)
         // assert item is checked off
@@ -193,7 +193,7 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<ShoppingList>)
+        assertTrue(result is LegacyBFFResult.Success<ShoppingList>)
         val shoppingList: ShoppingList = result.value
         assertNotNull(shoppingList)
 
@@ -227,7 +227,7 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<ShoppingList>)
+        assertTrue(result is LegacyBFFResult.Success<ShoppingList>)
         val shoppingList: ShoppingList = result.value
         assertNotNull(shoppingList)
 
@@ -258,7 +258,7 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<ShoppingList>)
+        assertTrue(result is LegacyBFFResult.Success<ShoppingList>)
         val shoppingList: ShoppingList = result.value
         assertNotNull(shoppingList)
         // assert item is checked off
@@ -288,7 +288,7 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<ShoppingList>)
+        assertTrue(result is LegacyBFFResult.Success<ShoppingList>)
         val shoppingList: ShoppingList = result.value
         assertNotNull(shoppingList)
 
@@ -330,7 +330,7 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<ShoppingList>)
+        assertTrue(result is LegacyBFFResult.Success<ShoppingList>)
         val shoppingList: ShoppingList = result.value
         assertNotNull(shoppingList)
         // doesn't make sense to check the contents, here
@@ -361,7 +361,7 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<ShoppingList>)
+        assertTrue(result is LegacyBFFResult.Success<ShoppingList>)
         val shoppingList: ShoppingList = result.value
         assertNotNull(shoppingList)
         // assert item is checked off
@@ -393,7 +393,7 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<ShoppingList>)
+        assertTrue(result is LegacyBFFResult.Success<ShoppingList>)
         val shoppingList: ShoppingList = result.value
         assertNotNull(shoppingList)
         // assert item is checked off
@@ -423,8 +423,8 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
-        val error = (result as BFFResult.Failure).error
+        assertTrue(result is LegacyBFFResult.Failure)
+        val error = (result as LegacyBFFResult.Failure).error
         assertEquals("Item id cannot be null for server call", error.message)
         assertEquals(BFFErrorType.VALIDATION, error.type)
         assertEquals(BFFErrorSubtype.INVALID_INPUT, error.subType)
@@ -451,8 +451,8 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
-        val error = (result as BFFResult.Failure).error
+        assertTrue(result is LegacyBFFResult.Failure)
+        val error = (result as LegacyBFFResult.Failure).error
         assertEquals("List id does not match current list id in session", error.message)
         assertEquals(BFFErrorType.VALIDATION, error.type)
         assertEquals(BFFErrorSubtype.INVALID_INPUT, error.subType)
@@ -478,8 +478,8 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
-        val error = (result as BFFResult.Failure).error
+        assertTrue(result is LegacyBFFResult.Failure)
+        val error = (result as LegacyBFFResult.Failure).error
         assertEquals("List id does not match current list id in session", error.message)
         assertEquals(BFFErrorType.VALIDATION, error.type)
         assertEquals(BFFErrorSubtype.INVALID_INPUT, error.subType)
@@ -504,7 +504,7 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
     }
 
     @Test
@@ -524,7 +524,7 @@ class CheckOffItemTest {
         )
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
     }
 
 

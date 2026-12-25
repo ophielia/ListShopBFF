@@ -5,7 +5,7 @@ import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.AppInfo
 import com.listshop.analytics.ClientType
 import com.listshop.analytics.initDummyAnalytics
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.onboardingUCPStartup
 import com.listshop.bff.test.server.TestDispatcherBuilder
 import com.listshop.bff.ucp.OnboardingUCP
@@ -88,7 +88,7 @@ class CheckUserNameTakenTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.checkUserNameTaken(userName)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
 
 
     }
@@ -105,7 +105,7 @@ class CheckUserNameTakenTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.checkUserNameTaken(userName)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<Boolean>)
+        assertTrue(result is LegacyBFFResult.Success<Boolean>)
         assertFalse(result.value ?: true)
 
     }
@@ -122,7 +122,7 @@ class CheckUserNameTakenTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.checkUserNameTaken(userName)
         assertNotNull(result)
-        assertFalse(result is BFFResult.Success<*>)
+        assertFalse(result is LegacyBFFResult.Success<*>)
 
     }
 

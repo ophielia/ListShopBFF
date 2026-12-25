@@ -3,7 +3,7 @@ package com.listshop.bff.client.usecases.system
 import com.listshop.analytics.*
 import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.data.state.TransitionViewState
 import com.listshop.bff.test.server.TestDispatcherBuilder
@@ -85,9 +85,9 @@ class NavigateToListManagementTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.navigateToListManagement(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
 
-       assertTrue(result is BFFResult<TransitionViewState>)
+       assertTrue(result is LegacyBFFResult<TransitionViewState>)
         assertTrue(result.value is TransitionViewState.ListManagementScreen)
         val lists = (result.value as TransitionViewState.ListManagementScreen).shoppingLists
         assertNotNull(lists)
@@ -111,9 +111,9 @@ class NavigateToListManagementTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.navigateToListManagement(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
 
-        assertTrue(result is BFFResult<TransitionViewState>)
+        assertTrue(result is LegacyBFFResult<TransitionViewState>)
         assertTrue(result.value is TransitionViewState.ListManagementScreen)
         val lists = (result.value as TransitionViewState.ListManagementScreen).shoppingLists
         assertNotNull(lists)
@@ -138,7 +138,7 @@ class NavigateToListManagementTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.navigateToListManagement(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
 
         assertTrue(result.value is TransitionViewState.ListManagementScreen)
         val lists = (result.value as TransitionViewState.ListManagementScreen).shoppingLists
@@ -164,7 +164,7 @@ class NavigateToListManagementTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.navigateToListManagement(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
 
     }
 

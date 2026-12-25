@@ -4,7 +4,7 @@ import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
 import com.listshop.analytics.error
 import com.listshop.bff.data.bff.LegacyBFFError
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.TagList
 import com.listshop.bff.services.TagService
 
@@ -16,17 +16,17 @@ class SystemLookupTags(
     private val analyticsHandle: AnalyticsHandle
 ) {
 
-    suspend fun process(): BFFResult<TagList> {
+    suspend fun process(): LegacyBFFResult<TagList> {
         analyticsHandle.debug("SystemLookupTags - begin use case")
 
 
         try {
             val tags = tagService.searchTags(fragment, tagTypes, excludeGroups)
             analyticsHandle.debug("SystemLookupTags - end use case")
-            return BFFResult.Success(value = TagList(tags))
+            return LegacyBFFResult.Success(value = TagList(tags))
         } catch (e: Exception) {
             analyticsHandle.error("SystemLookupTags - error while searching tags - ${e.message}")
-            return BFFResult.Failure(LegacyBFFError.rawErrorFromException(e))
+            return LegacyBFFResult.Failure(LegacyBFFError.rawErrorFromException(e))
         }
 
 

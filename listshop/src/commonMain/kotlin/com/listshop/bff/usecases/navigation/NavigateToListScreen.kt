@@ -4,7 +4,7 @@ import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
 import com.listshop.analytics.error
 import com.listshop.bff.data.bff.LegacyBFFError.Companion.rawErrorFromException
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ListShoppingList
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.state.ConnectionStatus
@@ -20,7 +20,7 @@ class NavigateToListScreen(
     private val analyticsHandle: AnalyticsHandle
 ) {
 
-    suspend fun process(): BFFResult<TransitionViewState> {
+    suspend fun process(): LegacyBFFResult<TransitionViewState> {
         analyticsHandle.debug("NavigateToListScreen - begin use case")
         sessionService.setUserLastSeenToNow()
 
@@ -35,15 +35,15 @@ class NavigateToListScreen(
         }
     }
 
-    private suspend fun goToServerList(): BFFResult<TransitionViewState> {
+    private suspend fun goToServerList(): LegacyBFFResult<TransitionViewState> {
         try {
             val serverList = listService.retrieveServerList() ?: ShoppingList.Factory.empty()
             val wrappedLists = getListOfLists()
             analyticsHandle.debug("NavigateToListScreen - end use case")
-            return BFFResult.Success(TransitionViewState.ListScreen(serverList, wrappedLists))
+            return LegacyBFFResult.Success(TransitionViewState.ListScreen(serverList, wrappedLists))
 
         } catch (e: Exception) {
-            return BFFResult.Failure(rawErrorFromException(e))
+            return LegacyBFFResult.Failure(rawErrorFromException(e))
         }
     }
 
@@ -57,14 +57,14 @@ class NavigateToListScreen(
         }
     }
 
-    private suspend fun goToLocalList(): BFFResult<TransitionViewState> {
+    private suspend fun goToLocalList(): LegacyBFFResult<TransitionViewState> {
         try {
             val localList = listService.retrieveOrCreateLocalList() ?: ShoppingList.Factory.empty()
             val wrappedLists = getListOfLists()
             analyticsHandle.debug("NavigateToListScreen - end use case")
-            return BFFResult.Success(TransitionViewState.ListScreen(localList, wrappedLists))
+            return LegacyBFFResult.Success(TransitionViewState.ListScreen(localList, wrappedLists))
         } catch (e: Exception) {
-            return BFFResult.Failure(rawErrorFromException(e))
+            return LegacyBFFResult.Failure(rawErrorFromException(e))
         }
     }
 

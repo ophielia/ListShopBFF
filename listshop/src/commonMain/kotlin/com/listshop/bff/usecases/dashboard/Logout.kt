@@ -4,7 +4,7 @@ import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
 import com.listshop.analytics.error
 import com.listshop.bff.data.bff.LegacyBFFError.Companion.rawErrorFromException
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.exceptions.OfflineException
 import com.listshop.bff.services.SyncService
@@ -17,7 +17,7 @@ class Logout(
     private val syncService: SyncService,
     private val analyticsHandle: AnalyticsHandle
 ) {
-    suspend fun process(): BFFResult<TagTree> {
+    suspend fun process(): LegacyBFFResult<TagTree> {
         analyticsHandle.debug("Logout - begin use case")
         try {
             val isOffline = connectionStatus != ConnectionStatus.Online
@@ -29,10 +29,10 @@ class Logout(
             val tagTree = syncService.syncLookupData(connectionStatus)
 
             analyticsHandle.debug("Logout - end use case")
-            return BFFResult.Success(tagTree)
+            return LegacyBFFResult.Success(tagTree)
         } catch (e: Exception) {
             analyticsHandle.error("Error in Logout process")
-            return BFFResult.Failure(rawErrorFromException(e))
+            return LegacyBFFResult.Failure(rawErrorFromException(e))
         }
     }
 

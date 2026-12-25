@@ -2,7 +2,7 @@ package com.listshop.bff.ucp
 
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.bff.ShoppingListStore
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.services.ListService
@@ -18,7 +18,7 @@ class ListUCP internal constructor(
     private val analyticsHandle: AnalyticsHandle
 ) {
     @Throws(Exception::class)
-    suspend fun getCurrentList(connectionStatus: ConnectionStatus): BFFResult<ShoppingList> {
+    suspend fun getCurrentList(connectionStatus: ConnectionStatus): LegacyBFFResult<ShoppingList> {
         val useCase = GetCurrentList(
             connectionStatus = connectionStatus,
             listService = listService,
@@ -29,7 +29,7 @@ class ListUCP internal constructor(
     }
 
     @Throws(Exception::class)
-    suspend fun setCurrentList(listId: String): BFFResult<Unit> {
+    suspend fun setCurrentList(listId: String): LegacyBFFResult<Unit> {
         val useCase = SetCurrentList(
             listId = listId,
             sessionService = sessionService,
@@ -47,7 +47,7 @@ class ListUCP internal constructor(
         tagId: String,
         checkedOff: Boolean,
         connectionStatus: ConnectionStatus
-    ): BFFResult<ShoppingList> {
+    ): LegacyBFFResult<ShoppingList> {
         val useCase = CheckOffItem(
             listId = listId,
             itemId = itemId,

@@ -6,7 +6,7 @@ import com.listshop.bff.data.bff.LegacyBFFError
 import com.listshop.bff.data.bff.LegacyBFFError.Companion.rawErrorFromException
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ShoppingListTag
 import com.listshop.bff.services.TagService
 
@@ -17,20 +17,20 @@ class CreateTag(
     private val tagService: TagService,
     private val analyticsHandle: AnalyticsHandle
 ) {
-    suspend fun process(): BFFResult<ShoppingListTag> {
+    suspend fun process(): LegacyBFFResult<ShoppingListTag> {
         analyticsHandle.debug("CreateTag - begin use case")
         if (tagName.isBlank() || tagType.isBlank() || parentId.isBlank()) {
             val bfferror =
                 LegacyBFFError(BFFErrorType.VALIDATION, BFFErrorSubtype.INVALID_INPUT, "name, type or parentId is blank")
-            return BFFResult.Failure(bfferror)
+            return LegacyBFFResult.Failure(bfferror)
         }
         try {
             val newTag = tagService.createTag(tagName, parentId, tagType)
             analyticsHandle.debug("CreateTag - end use case")
-            return BFFResult.Success(newTag)
+            return LegacyBFFResult.Success(newTag)
         } catch (e: Exception) {
             analyticsHandle.listShopAnalytics.error("Error while creating tag")
-            return BFFResult.Failure(rawErrorFromException(e))
+            return LegacyBFFResult.Failure(rawErrorFromException(e))
         }
 
     }

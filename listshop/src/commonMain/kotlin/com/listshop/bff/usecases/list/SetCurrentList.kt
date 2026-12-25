@@ -5,7 +5,7 @@ import com.listshop.analytics.debug
 import com.listshop.analytics.error
 import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.data.bff.LegacyBFFError.Companion.rawErrorFromException
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.services.ListService
 import com.listshop.bff.services.SessionService
 import com.listshop.bff.usecases.validators.ConnectionStatusValidator
@@ -18,7 +18,7 @@ class SetCurrentList internal constructor (
     private val shoppingListStore: ShoppingListStore,
     private val analyticsHandle: AnalyticsHandle
 ) : ConnectionStatusValidator {
-    suspend fun process(): BFFResult<Unit> {
+    suspend fun process(): LegacyBFFResult<Unit> {
         analyticsHandle.debug("Set Current List - begin use case")
         try {
             analyticsHandle.debug("Seting current list id to $listId")
@@ -26,11 +26,11 @@ class SetCurrentList internal constructor (
 
         } catch (e: Exception) {
             analyticsHandle.error("Error in Set Current List call")
-            return BFFResult.Failure(rawErrorFromException(e))
+            return LegacyBFFResult.Failure(rawErrorFromException(e))
         }
         analyticsHandle.debug("Set Current List - end use case")
         publishListForId(listId)
-        return BFFResult.Success(value = Unit)
+        return LegacyBFFResult.Success(value = Unit)
     }
 
     suspend private fun publishListForId(listId: String) {

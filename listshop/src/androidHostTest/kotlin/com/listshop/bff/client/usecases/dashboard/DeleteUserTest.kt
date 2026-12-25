@@ -5,7 +5,7 @@ import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.test.server.TestDispatcherBuilder
 import com.listshop.bff.ucp.DashboardUCP
@@ -89,7 +89,7 @@ class DeleteUserTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.deleteUser(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
     }
 
     @Test
@@ -108,7 +108,7 @@ class DeleteUserTest {
 
         var result = useCaseProvider?.deleteUser(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
     }
 
     @Test
@@ -127,7 +127,7 @@ class DeleteUserTest {
 
         var result = useCaseProvider?.deleteUser(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
         assertEquals(BFFErrorType.OFFLINE, result.error.type, "the error is offline")
         assertEquals(BFFErrorSubtype.OFFLINE, result.error.subType, "the error subtype is offline")
     }
@@ -154,7 +154,7 @@ class DeleteUserTest {
 
         var result = useCaseProvider?.deleteUser(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
         // assert session is cleared
         val listInfo = databaseTestHelper?.currentListInfo()?.first()
         val userInfo = databaseTestHelper?.currentUserInfo()?.first()

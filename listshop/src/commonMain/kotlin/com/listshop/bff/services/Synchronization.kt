@@ -1,6 +1,6 @@
 package com.listshop.bff.services
 
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -8,7 +8,7 @@ interface Synchronization {
     suspend fun resolve(
         request: ResolutionRequest,
         resolution: Resolution
-    ): BFFResult<Unit>
+    ): LegacyBFFResult<Unit>
 }
 
 class ResolutionRequest @OptIn(ExperimentalTime::class)

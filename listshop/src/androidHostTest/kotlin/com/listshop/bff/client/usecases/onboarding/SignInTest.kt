@@ -5,7 +5,7 @@ import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.remote.ApiShoppingList
 import com.listshop.bff.data.state.ConnectionStatus
@@ -93,7 +93,7 @@ class SignInTest {
 
         var result = useCaseProvider?.signIn(userName, password, connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
         // verify the error result
         val error = result.error!!
         assertEquals(BFFErrorType.AUTHENTICATION, error.type)
@@ -121,8 +121,8 @@ class SignInTest {
         val connectionStatus = ConnectionStatus.Online
         var result = useCaseProvider?.signIn(userName, password, connectionStatus)
         assertNotNull(result)
-        assertFalse(result is BFFResult.Failure)
-        assertTrue(result is BFFResult.Success<Pair<TransitionViewState, TagTree>>)
+        assertFalse(result is LegacyBFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Success<Pair<TransitionViewState, TagTree>>)
         // verify the result
         val shoppingLists = (result.value?.first as TransitionViewState.ListScreen).shoppingLists
         assertNotNull(shoppingLists)
@@ -161,8 +161,8 @@ class SignInTest {
         val connectionStatus = ConnectionStatus.Online
         var result = useCaseProvider?.signIn(userName, password, connectionStatus)
         assertNotNull(result)
-        assertFalse(result is BFFResult.Failure)
-        assertTrue(result is BFFResult.Success<Pair<TransitionViewState, TagTree>>)
+        assertFalse(result is LegacyBFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Success<Pair<TransitionViewState, TagTree>>)
         // verify the result
         val shoppingLists = (result.value?.first as TransitionViewState.ListScreen).shoppingLists
         assertNotNull(shoppingLists)
@@ -203,7 +203,7 @@ class SignInTest {
 
         var result = useCaseProvider?.signIn(userName, password, connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<Pair<TransitionViewState, TagTree>>)
+        assertTrue(result is LegacyBFFResult.Success<Pair<TransitionViewState, TagTree>>)
         val shoppingLists = (result.value?.first as TransitionViewState.ListScreen).shoppingLists
         assertNotNull(shoppingLists)
         assertEquals(0, shoppingLists.list.size)
@@ -239,7 +239,7 @@ class SignInTest {
 
         var result = useCaseProvider?.signIn(userName, password, connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<Pair<TransitionViewState, TagTree>>)
+        assertTrue(result is LegacyBFFResult.Success<Pair<TransitionViewState, TagTree>>)
         val shoppingLists = (result.value?.first as TransitionViewState.ListScreen).shoppingLists
         assertNotNull(shoppingLists)
         assertEquals(0, shoppingLists.list.size)
@@ -279,7 +279,7 @@ class SignInTest {
 
         var result = useCaseProvider?.signIn(userName, password, connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<Pair<TransitionViewState, TagTree>>)
+        assertTrue(result is LegacyBFFResult.Success<Pair<TransitionViewState, TagTree>>)
         val shoppingLists = (result.value?.first as TransitionViewState.ListScreen).shoppingLists
         assertNotNull(shoppingLists)
         assertEquals(0, shoppingLists.list.size)

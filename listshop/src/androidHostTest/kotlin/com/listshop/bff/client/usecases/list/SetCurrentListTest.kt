@@ -3,7 +3,7 @@ package com.listshop.bff.client.usecases.list
 import com.listshop.analytics.*
 import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.services.Observables
 import com.listshop.bff.services.TestSampleProvider
@@ -93,7 +93,7 @@ class SetCurrentListTest {
         mockWebServer.dispatcher = testDispatcher
         val result = useCaseProvider?.setCurrentList(listId = "51210")
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
 
         // list 51210 should be available in observable
         observables?.currentShoppingList.let {

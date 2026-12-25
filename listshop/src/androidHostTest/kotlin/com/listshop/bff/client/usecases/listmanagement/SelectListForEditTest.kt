@@ -5,7 +5,7 @@ import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.remote.ApiShoppingList
 import com.listshop.bff.data.state.ConnectionStatus
@@ -94,7 +94,7 @@ class SelectListForEditTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.selectListForEdit(connectionStatus, "12345")
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<ShoppingList>)
+        assertTrue(result is LegacyBFFResult.Success<ShoppingList>)
         val list: ShoppingList = result.value
         assertNotNull(list);
         assertEquals("12345", list.externalId)
@@ -119,7 +119,7 @@ class SelectListForEditTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.selectListForEdit(connectionStatus, "12345")
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
 
         val listInformations = databaseTestHelper?.currentListInfo()
         val listInformation = listInformations?.first()
@@ -143,7 +143,7 @@ class SelectListForEditTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.selectListForEdit(connectionStatus, "12345")
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>, "Should succeed even if updated field is missing")
+        assertTrue(result is LegacyBFFResult.Success<*>, "Should succeed even if updated field is missing")
     }
 
     @Test
@@ -162,8 +162,8 @@ class SelectListForEditTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.selectListForEdit(connectionStatus, "12345")
         assertNotNull(result)
-        assertFalse(result is BFFResult.Success<*>, "Should fail if list_id field is missing")
-        assertTrue(result is BFFResult.Failure)
+        assertFalse(result is LegacyBFFResult.Success<*>, "Should fail if list_id field is missing")
+        assertTrue(result is LegacyBFFResult.Failure)
         val error = result.error
         assertNotNull(error)
         assertEquals(BFFErrorType.API, error?.type)
@@ -187,8 +187,8 @@ class SelectListForEditTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.selectListForEdit(connectionStatus, "12345")
         assertNotNull(result)
-        assertFalse(result is BFFResult.Success<ShoppingList>)
-        assertTrue(result is BFFResult.Failure)
+        assertFalse(result is LegacyBFFResult.Success<ShoppingList>)
+        assertTrue(result is LegacyBFFResult.Failure)
         val error = result.error
         assertNotNull(error)
         assertEquals(BFFErrorType.API, error?.type)
@@ -211,8 +211,8 @@ class SelectListForEditTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.selectListForEdit(connectionStatus, "12345")
         assertNotNull(result)
-        assertFalse(result is BFFResult.Success<*>)
-        assertTrue(result is BFFResult.Failure)
+        assertFalse(result is LegacyBFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Failure)
         val error = result.error
         assertNotNull(error)
         assertEquals(BFFErrorType.OFFLINE, error.type, "Action cannot be done while offline")
@@ -227,7 +227,7 @@ class SelectListForEditTest {
         var result = useCaseProvider?.selectListForEdit(connectionStatus, "12345")
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
         val error = result.error
         assertTrue(error.type == BFFErrorType.LOGIN_REQUIRED)
         assertTrue(error.subType == BFFErrorSubtype.LOGIN_REQUIRED)

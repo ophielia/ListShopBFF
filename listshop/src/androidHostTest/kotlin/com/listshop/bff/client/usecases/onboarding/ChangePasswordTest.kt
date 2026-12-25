@@ -2,7 +2,7 @@ package com.listshop.bff.client.usecases.onboarding
 
 import com.listshop.analytics.*
 import com.listshop.bff.*
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.test.server.TestDispatcherBuilder
 import com.listshop.bff.ucp.DashboardUCP
 import kotlinx.coroutines.runBlocking
@@ -81,7 +81,7 @@ class ChangePasswordTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.changePassword(oldPassword, newPassword)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
     }
 
     @Test
@@ -97,7 +97,7 @@ class ChangePasswordTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.changePassword(oldPassword, newPassword)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
     }
 
 }

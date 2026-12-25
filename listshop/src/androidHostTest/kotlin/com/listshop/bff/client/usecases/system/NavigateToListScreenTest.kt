@@ -5,7 +5,7 @@ import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.remote.ApiShoppingList
 import com.listshop.bff.data.state.ConnectionStatus
@@ -95,9 +95,9 @@ class NavigateToListScreenTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.navigateToListScreen(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
 
-       assertTrue(result is BFFResult<TransitionViewState>)
+       assertTrue(result is LegacyBFFResult<TransitionViewState>)
         assertTrue(result.value is TransitionViewState.ListScreen)
         val list = (result.value as TransitionViewState.ListScreen).shoppingList
         assertNotNull(list)
@@ -129,9 +129,9 @@ class NavigateToListScreenTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.navigateToListScreen(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
 
-        assertTrue(result is BFFResult<TransitionViewState>)
+        assertTrue(result is LegacyBFFResult<TransitionViewState>)
         assertTrue(result.value is TransitionViewState.ListScreen)
         val list = (result.value as TransitionViewState.ListScreen).shoppingList
         assertNotNull(list)
@@ -157,9 +157,9 @@ class NavigateToListScreenTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.navigateToListScreen(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
 
-        assertTrue(result is BFFResult<TransitionViewState>)
+        assertTrue(result is LegacyBFFResult<TransitionViewState>)
         assertTrue(result.value is TransitionViewState.ListScreen)
         val list = (result.value as TransitionViewState.ListScreen).shoppingList
         assertNotNull(list)
@@ -187,9 +187,9 @@ class NavigateToListScreenTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.navigateToListScreen(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
 
-        assertTrue(result is BFFResult<TransitionViewState>)
+        assertTrue(result is LegacyBFFResult<TransitionViewState>)
         assertTrue(result.value is TransitionViewState.ListScreen)
         val list = (result.value as TransitionViewState.ListScreen).shoppingList
         assertNotNull(list)
@@ -220,7 +220,7 @@ class NavigateToListScreenTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.navigateToListScreen(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
         val error = result.error
         assertNotNull(error)
         assertEquals(BFFErrorType.API, error.type, "Action cannot be done while offline")
@@ -244,9 +244,9 @@ class NavigateToListScreenTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.navigateToListScreen(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
 
-        assertTrue(result is BFFResult<TransitionViewState>)
+        assertTrue(result is LegacyBFFResult<TransitionViewState>)
         assertTrue(result.value is TransitionViewState.ListScreen)
         val list = (result.value as TransitionViewState.ListScreen).shoppingList
         assertNotNull(list)

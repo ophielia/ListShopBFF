@@ -5,10 +5,8 @@ import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.state.ConnectionStatus
-import com.listshop.bff.data.state.OnboardingViewState
-import com.listshop.bff.data.state.TransitionViewState
 import com.listshop.bff.services.TagTree
 import com.listshop.bff.test.server.TestDispatcherBuilder
 import com.listshop.bff.ucp.DashboardUCP
@@ -92,7 +90,7 @@ class LogoutTest {
         mockWebServer.dispatcher = testDispatcher
         var result = useCaseProvider?.logout(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
     }
 
     @Test
@@ -113,7 +111,7 @@ class LogoutTest {
 
         var result = useCaseProvider?.logout(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<TagTree>)
+        assertTrue(result is LegacyBFFResult.Success<TagTree>)
         val resultValue = result.value as TagTree
         assertNotNull(resultValue)
         assertTrue(resultValue.isFilled())
@@ -135,7 +133,7 @@ class LogoutTest {
 
         var result = useCaseProvider?.logout(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
         assertEquals("User cannot logout when not logged in", result.error?.message)
         assertEquals(BFFErrorType.AUTHENTICATION, result.error?.type)
         assertEquals(BFFErrorSubtype.NOT_LOGGGED_IN, result.error?.subType)
@@ -162,7 +160,7 @@ class LogoutTest {
 
         var result = useCaseProvider?.logout(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
         // assert session is cleared
         val listInfo = databaseTestHelper?.currentListInfo()?.first()
         val userInfo = databaseTestHelper?.currentUserInfo()?.first()

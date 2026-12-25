@@ -4,7 +4,7 @@ import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
 import com.listshop.analytics.error
 import com.listshop.bff.data.bff.LegacyBFFError.Companion.rawErrorFromException
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.data.state.UserSessionState
@@ -23,7 +23,7 @@ class CheckOffItem(
     private val listService: ListService,
     private val analyticsHandle: AnalyticsHandle
 ) : ConnectionStatusValidator {
-    suspend fun process(): BFFResult<ShoppingList> {
+    suspend fun process(): LegacyBFFResult<ShoppingList> {
         analyticsHandle.debug("Check Off Item - begin use case")
         try {
 
@@ -57,10 +57,10 @@ class CheckOffItem(
             }
 
             analyticsHandle.debug("Check Off Item - end use case")
-            return BFFResult.Success(value = shoppingList ?: ShoppingList.empty())
+            return LegacyBFFResult.Success(value = shoppingList ?: ShoppingList.empty())
         } catch (e: Exception) {
             analyticsHandle.error("Error in Check Off Item call")
-            return BFFResult.Failure(rawErrorFromException(e))
+            return LegacyBFFResult.Failure(rawErrorFromException(e))
         }
     }
 

@@ -3,7 +3,7 @@ package com.listshop.bff.client.usecases.onboarding
 import com.listshop.analytics.*
 import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.remote.ApiShoppingList
 import com.listshop.bff.data.state.ConnectionStatus
@@ -90,7 +90,7 @@ class SystemGetLaunchScreenTest {
 
         val result = useCaseProvider?.systemGetLaunchScreen(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
         assertEquals("Current version 1.1.0, Required Version 8.0", result.error?.message)
 
         // restore original dispatcher
@@ -113,7 +113,7 @@ class SystemGetLaunchScreenTest {
 
         val result = useCaseProvider?.systemGetLaunchScreen(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<Pair<TransitionViewState, TagTree>>)
+        assertTrue(result is LegacyBFFResult.Success<Pair<TransitionViewState, TagTree>>)
         assertTrue(result.value?.first is TransitionViewState)
         assertTrue(result.value.first is TransitionViewState.ListScreen)
 
@@ -157,7 +157,7 @@ class SystemGetLaunchScreenTest {
         val connectionStatus = ConnectionStatus.Online
 
         val result = useCaseProvider?.systemGetLaunchScreen(connectionStatus)
-        assertTrue(result is BFFResult.Success<Pair<TransitionViewState, TagTree>>)
+        assertTrue(result is LegacyBFFResult.Success<Pair<TransitionViewState, TagTree>>)
         assertNotNull(result)
         val viewState = result.value?.first
         assertNotNull(viewState)
@@ -195,7 +195,7 @@ class SystemGetLaunchScreenTest {
         val connectionStatus = ConnectionStatus.Online
 
         val result = useCaseProvider?.systemGetLaunchScreen(connectionStatus)
-        assertTrue(result is BFFResult.Success<Pair<TransitionViewState, TagTree>>)
+        assertTrue(result is LegacyBFFResult.Success<Pair<TransitionViewState, TagTree>>)
         assertNotNull(result)
         val viewState = result.value?.first
         assertNotNull(viewState)
@@ -230,7 +230,7 @@ class SystemGetLaunchScreenTest {
         val connectionStatus = ConnectionStatus.Online
 
         val result = useCaseProvider?.systemGetLaunchScreen(connectionStatus)
-        assertTrue(result is BFFResult.Success<Pair<TransitionViewState, TagTree>>)
+        assertTrue(result is LegacyBFFResult.Success<Pair<TransitionViewState, TagTree>>)
         val viewState = result.value?.first
         assertNotNull(viewState)
         assertTrue(viewState is TransitionViewState.Onboarding)
@@ -262,7 +262,7 @@ class SystemGetLaunchScreenTest {
         val connectionStatus = ConnectionStatus.Online
 
         val result = useCaseProvider?.systemGetLaunchScreen(connectionStatus)
-        assertTrue(result is BFFResult.Success<Pair<TransitionViewState, TagTree>>)
+        assertTrue(result is LegacyBFFResult.Success<Pair<TransitionViewState, TagTree>>)
         assertNotNull(result)
         val viewState = result.value?.first
         assertNotNull(viewState)
@@ -297,7 +297,7 @@ class SystemGetLaunchScreenTest {
 
         val result = useCaseProvider?.systemGetLaunchScreen(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<Pair<TransitionViewState, TagTree>>)
+        assertTrue(result is LegacyBFFResult.Success<Pair<TransitionViewState, TagTree>>)
         val viewState = result.value?.first
         assertNotNull(viewState)
         assertTrue(viewState is TransitionViewState.Guides)
@@ -327,7 +327,7 @@ class SystemGetLaunchScreenTest {
         val connectionStatus = ConnectionStatus.Online
 
         val result = useCaseProvider?.systemGetLaunchScreen(connectionStatus)
-        assertTrue(result is BFFResult.Success<Pair<TransitionViewState, TagTree>>)
+        assertTrue(result is LegacyBFFResult.Success<Pair<TransitionViewState, TagTree>>)
         assertNotNull(result)
         val viewState = result.value?.first
         assertNotNull(viewState)

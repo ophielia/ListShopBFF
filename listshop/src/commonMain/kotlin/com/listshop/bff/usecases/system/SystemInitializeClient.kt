@@ -7,7 +7,7 @@ import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.data.bff.LegacyBFFError
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.data.state.UserSessionState
 import com.listshop.bff.services.ListService
@@ -25,7 +25,7 @@ class SystemInitializeClient internal constructor(
     private val analyticsHandle: AnalyticsHandle
 ) {
 
-    suspend fun process(): BFFResult<TagTree> {
+    suspend fun process(): LegacyBFFResult<TagTree> {
         analyticsHandle.debug("SystemInitializeClient - begin use case")
         val compatible = syncService.checkApiCompatibility(connectionStatus)
 
@@ -38,10 +38,10 @@ class SystemInitializeClient internal constructor(
             "Current version " + sessionService.currentAppInfo().clientVersion + ", Required Version " + requiredVersion
         analyticsHandle.error(message)
         val bfferror = LegacyBFFError(BFFErrorType.API, BFFErrorSubtype.UPGRADE_REQUIRED, message)
-        return BFFResult.Failure(bfferror)
+        return LegacyBFFResult.Failure(bfferror)
     }
 
-    private suspend fun loadForSession(): BFFResult<TagTree> {
+    private suspend fun loadForSession(): LegacyBFFResult<TagTree> {
         analyticsHandle.debug("SystemInitializeClient - load for session")
         // determine logged in state of user
         val session = sessionService.currentUserSession()
@@ -55,20 +55,20 @@ class SystemInitializeClient internal constructor(
         try {
             tagTree = syncLookupData(connectionStatus)
         } catch (e: Exception) {
-            return BFFResult.Failure(LegacyBFFError.rawErrorFromException(e))
+            return LegacyBFFResult.Failure(LegacyBFFError.rawErrorFromException(e))
         }
 
         if (session.sessionState == UserSessionState.User && isOnline) {
             try {
                 syncService.loadMergedShoppingList(connectionStatus)
             } catch (e: Exception) {
-                return BFFResult.Failure(LegacyBFFError.rawErrorFromException(e))
+                return LegacyBFFResult.Failure(LegacyBFFError.rawErrorFromException(e))
             }
 
             publishCurrentListIfAvailable()
         }
 
-        return BFFResult.Success(tagTree)
+        return LegacyBFFResult.Success(tagTree)
     }
 
     private suspend fun publishCurrentListIfAvailable() {

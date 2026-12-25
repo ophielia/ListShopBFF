@@ -175,7 +175,7 @@ Publish initialization, connectivity, authentication and synchronization through
 
 The BFF owns current-list retrieval. It populates the observable list during initialization and manages subsequent refreshes and reconciliation. New subscribers receive the latest available list. Entering or returning to the list screen does not trigger a client call to `GetCurrentList` or a refresh by itself. Manual pull-to-refresh is a future enhancement outside LS-2682.
 
-Retain `BFFResult` for direct success or failure responses to explicit operations. Reserve the event stream for transient notifications from background activity. Do not repeat an operation error returned through `BFFResult` as an event. Mandatory decisions, restrictions and persistent errors must remain observable until resolved, even if an event is missed.
+Retain `LegacyBFFResult` for direct success or failure responses to explicit operations. Reserve the event stream for transient notifications from background activity. Do not repeat an operation error returned through `LegacyBFFResult` as an event. Mandatory decisions, restrictions and persistent errors must remain observable until resolved, even if an event is missed.
 
 Direct operation failures use [typed errors](LS-2682-public-interfaces.md#typed-errors). Each native error resolver translates structured reasons into localized messages. Validation returns all applicable reasons together. The client infers the relevant field from each reason. Access failures reuse the restriction reason from the access policy. Technical details remain internal. A timeout after a successful local edit can still yield a successful shopper operation.
 

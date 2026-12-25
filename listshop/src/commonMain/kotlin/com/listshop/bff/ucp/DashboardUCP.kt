@@ -2,10 +2,9 @@ package com.listshop.bff.ucp
 
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.bff.SessionScopeManager
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ShoppingListTag
 import com.listshop.bff.data.state.ConnectionStatus
-import com.listshop.bff.data.state.TransitionViewState
 import com.listshop.bff.services.*
 import com.listshop.bff.usecases.dashboard.*
 
@@ -22,7 +21,7 @@ class DashboardUCP internal constructor(
     @Throws(Exception::class)
     suspend fun logout(
         connectionStatus: ConnectionStatus
-    ): BFFResult<TagTree> {
+    ): LegacyBFFResult<TagTree> {
         val useCase = Logout(connectionStatus, userService, syncService, analyticsHandle)
         return sessionScopeManager.execute { useCase.process() }
     }
@@ -32,7 +31,7 @@ class DashboardUCP internal constructor(
         tagName: String,
         tagType: String,
         groupId: String
-    ): BFFResult<ShoppingListTag> {
+    ): LegacyBFFResult<ShoppingListTag> {
         val useCase = CreateTag(
             tagName,
             tagType,
@@ -47,7 +46,7 @@ class DashboardUCP internal constructor(
     suspend fun updateTag(
         tagId: String,
         tagName: String
-    ): BFFResult<ShoppingListTag> {
+    ): LegacyBFFResult<ShoppingListTag> {
         val useCase = UpdateTag(
             tagId,
             tagName,
@@ -61,7 +60,7 @@ class DashboardUCP internal constructor(
     suspend fun updateUserProperty(
         key: String,
         value: String,
-    ): BFFResult<Unit> {
+    ): LegacyBFFResult<Unit> {
         val useCase = UpdateUserProperty(
             key,
             value,
@@ -73,14 +72,14 @@ class DashboardUCP internal constructor(
 
 
     @Throws(Exception::class)
-    suspend fun deleteUser(connectionStatus: ConnectionStatus): BFFResult<Unit> {
+    suspend fun deleteUser(connectionStatus: ConnectionStatus): LegacyBFFResult<Unit> {
         val useCase = DeleteUser(userService, listService, connectionStatus, syncService, analyticsHandle)
         return sessionScopeManager.execute { useCase.process() }
     }
 
 
     @Throws(Exception::class)
-    suspend fun changePassword(oldPassword: String, newPassword: String): BFFResult<Unit> {
+    suspend fun changePassword(oldPassword: String, newPassword: String): LegacyBFFResult<Unit> {
         val useCase = ChangePassword(oldPassword, newPassword, userService, analyticsHandle = analyticsHandle)
         return sessionScopeManager.execute { useCase.process() }
     }

@@ -3,7 +3,7 @@ package com.listshop.bff.client.usecases.onboarding
 import com.listshop.analytics.*
 import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
-import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.remote.ApiShoppingList
 import com.listshop.bff.data.state.ConnectionStatus
@@ -91,7 +91,7 @@ class SystemInitializeClientTest {
 
         val result = useCaseProvider?.systemInitializeClient(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
         assertEquals("Current version 1.1.0, Required Version 8.0", result.error?.message)
     }
 
@@ -112,7 +112,7 @@ class SystemInitializeClientTest {
 
         val result = useCaseProvider?.systemInitializeClient(connectionStatus)
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<TagTree>)
+        assertTrue(result is LegacyBFFResult.Success<TagTree>)
         assertNotNull(result.value)
         assertTrue(result.value is TagTree)
     }
@@ -141,7 +141,7 @@ class SystemInitializeClientTest {
         val result = useCaseProvider?.systemInitializeClient(connectionStatus)
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<TagTree>)
+        assertTrue(result is LegacyBFFResult.Success<TagTree>)
         assertNotNull(result.value)
         assertTrue(result.value.isFilled())
         assertTrue(result.value is TagTree)
@@ -166,7 +166,7 @@ class SystemInitializeClientTest {
             .build()
 
         val result = useCaseProvider?.systemInitializeClient(ConnectionStatus.Online)
-        assertTrue(result is BFFResult.Success<TagTree>)
+        assertTrue(result is LegacyBFFResult.Success<TagTree>)
         assertNotNull(result.value)
         val store = assertNotNull(observables)
         assertNull(store.currentShoppingList.value)
@@ -202,7 +202,7 @@ class SystemInitializeClientTest {
         }
 
         assertNotNull(result)
-        assertTrue(result is BFFResult.Success<*>)
+        assertTrue(result is LegacyBFFResult.Success<*>)
         assertNotNull(result.value)
         assertTrue(result.value is TagTree)
     }
