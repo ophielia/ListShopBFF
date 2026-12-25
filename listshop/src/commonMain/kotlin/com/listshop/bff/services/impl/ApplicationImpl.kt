@@ -3,7 +3,7 @@ package com.listshop.bff.services.impl
 import com.listshop.bff.ApplicationStateStore
 import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.TagTreeStore
-import com.listshop.bff.data.bff.LegacyBFFEvent
+import com.listshop.bff.data.bff.BFFEvent
 import com.listshop.bff.data.state.UserSessionState
 import com.listshop.bff.exceptions.HttpClientException
 import com.listshop.bff.exceptions.NonProvisionedException
@@ -105,7 +105,7 @@ internal class ApplicationImpl(
 
     override val state: StateFlow<ApplicationState>
         get() = applicationStateStore.currentApplicationState
-    override val events: SharedFlow<LegacyBFFEvent>
+    override val events: SharedFlow<BFFEvent>
         get() = TODO("Not yet implemented")
 
 }

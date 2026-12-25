@@ -41,6 +41,7 @@ internal abstract class BaseServiceLocator(
 
     private val applicationStateStore = ApplicationStateStore()
     private val capabilityStateStore = CapabilityStateStore(applicationStateStore.currentApplicationState, sdkScope)
+    private val eventStore = ApplicationEventStore()
     val capabilities: Capabilities = CapabilitiesImpl(capabilityStateStore.state)
     private val readinessApi = lazy { ReadinessApi(clientEngine, appInfo.baseUrl) }
     val synchronization: Synchronization = SynchronizationImpl()

@@ -1,13 +1,13 @@
 package com.listshop.bff.services
 
-import com.listshop.bff.data.bff.LegacyBFFEvent
+import com.listshop.bff.data.bff.BFFEvent
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
 interface Application {
     fun initialize()
     val state: StateFlow<ApplicationState>
-    val events: SharedFlow<LegacyBFFEvent>
+    val events: SharedFlow<BFFEvent>
 }
 
 data class ApplicationState(
