@@ -2,6 +2,7 @@ package com.listshop.bff.services.impl
 
 import com.listshop.analytics.Analytics
 import com.listshop.analytics.initDummyAnalytics
+import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.data.remote.PostShoppingList
 import com.listshop.bff.remote.ShoppingListApi
 import com.listshop.bff.repositories.ListRepository
@@ -22,6 +23,7 @@ class ListServiceImplTest {
     private val remoteApi = mock<ShoppingListApi>()
     private val listRepo = mock<ListRepository>()
     private val sessionService = mock<SessionService>()
+    private val shoppingListStore = mock<ShoppingListStore>()
     private val analytics = mock<Analytics>()
     private val listShopAnalytics = initDummyAnalytics(analytics).listShopAnalytics
 
@@ -33,6 +35,7 @@ class ListServiceImplTest {
             remoteApi = remoteApi,
             listRepo = listRepo,
             sessionService = sessionService,
+            shoppingListStore = shoppingListStore,
             listShopAnalytics = listShopAnalytics
         )
     }

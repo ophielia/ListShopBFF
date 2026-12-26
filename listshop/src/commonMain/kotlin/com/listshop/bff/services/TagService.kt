@@ -10,6 +10,7 @@ interface TagService {
     suspend fun clearUserTags()
     suspend fun updateTag(tagId: String, tagName: String): ShoppingListTag
     suspend fun searchTags(fragment: String, tagTypes: List<String>, excludeGroups: Boolean): List<Tag>
+    suspend fun isProvisioned(): Boolean
 
 
 }

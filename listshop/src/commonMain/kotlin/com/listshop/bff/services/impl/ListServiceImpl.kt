@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.listshop.analytics.ListShopAnalytics
 import com.listshop.analytics.debug
+import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.remote.MergeItem
 import com.listshop.bff.data.remote.PostListProperties
@@ -18,6 +19,7 @@ class ListServiceImpl internal constructor(
     private val remoteApi: ShoppingListApi,
     private val listRepo: ListRepository,
     private val sessionService: SessionService,
+    private val shoppingListStore: ShoppingListStore,
     private val listShopAnalytics: ListShopAnalytics
 ) : ListService {
     override suspend fun retrieveListOfLists(): List<ShoppingList> = withContext(Dispatchers.Default) {
@@ -137,6 +139,9 @@ class ListServiceImpl internal constructor(
     override suspend fun clearLocalList() = withContext(Dispatchers.Default) {
         // pull local list
         listRepo.deleteLocalList()
+    }
+    override suspend fun clearPublishedList() = withContext(Dispatchers.Default) {
+        shoppingListStore.publish(null)
     }
 
     private suspend fun doRetrieveServerList(): ShoppingList? {

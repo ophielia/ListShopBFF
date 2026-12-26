@@ -3,11 +3,14 @@ package com.listshop.bff.client.usecases.dashboard
 import com.listshop.analytics.*
 import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
-import com.listshop.bff.data.bff.BFFErrorSubtype
-import com.listshop.bff.data.bff.BFFErrorType
 import com.listshop.bff.data.bff.LegacyBFFResult
+import com.listshop.bff.data.model.Tag
+import com.listshop.bff.data.remote.ApiLayout
+import com.listshop.bff.data.remote.ApiTagList
 import com.listshop.bff.data.state.ConnectionStatus
+import com.listshop.bff.exceptions.LoggedOutException
 import com.listshop.bff.services.TagTree
+import com.listshop.bff.services.TestSampleProvider
 import com.listshop.bff.test.server.TestDispatcherBuilder
 import com.listshop.bff.ucp.DashboardUCP
 import kotlinx.coroutines.runBlocking
@@ -25,6 +28,8 @@ class LogoutTest {
     var databaseTestHelper: TestDatabaseHelper? = null
 
     var baseUrl: String = ""
+
+    val sampleProvider = TestSampleProvider("src/androidHostTest/resources/mock/json/standards")
 
     @BeforeTest
     fun setUp() {
@@ -99,6 +104,8 @@ class LogoutTest {
         initializeContext()
         val loggedInUser = databaseTestHelper?.standardUser()
         databaseTestHelper?.setUser(loggedInUser)
+        saveLocalTags()
+        saveLocalLayout()
 
         // configure api calls
         val testDispatcher = TestDispatcherBuilder("dashboard/logoutUser")
@@ -122,21 +129,11 @@ class LogoutTest {
         // setup database / context
         initializeContext()
 
-        // configure api calls
-        val testDispatcher = TestDispatcherBuilder("dashboard/deleteUser")
-            .withConfigFile("postDeleteUser.json")
-            .build()
-
-        mockWebServer.dispatcher = testDispatcher
-
-        val connectionStatus = ConnectionStatus.Online
-
-        var result = useCaseProvider?.logout(connectionStatus)
-        assertNotNull(result)
-        assertTrue(result is LegacyBFFResult.Failure)
-        assertEquals("User cannot logout when not logged in", result.error?.message)
-        assertEquals(BFFErrorType.AUTHENTICATION, result.error?.type)
-        assertEquals(BFFErrorSubtype.NOT_LOGGGED_IN, result.error?.subType)
+        val provider = assertNotNull(useCaseProvider)
+        val exception = assertFailsWith<LoggedOutException> {
+            provider.logout(ConnectionStatus.Online)
+        }
+        assertEquals("User cannot logout when not logged in", exception.message)
     }
 
     @Test
@@ -168,6 +165,19 @@ class LogoutTest {
         assertNull(listInfo?.serverListId)
     }
 
+    private fun saveLocalTags() {
+        val apiEmbedded: ApiTagList = sampleProvider.fillSample<ApiTagList>("standardTags")
+        val apiTagList =  apiEmbedded.tagList
+        val tags = apiTagList.map { at -> Tag.create(at) }
+
+        databaseTestHelper?.setTags(tags)
+    }
+
+
+    private fun saveLocalLayout() {
+        val layout: ApiLayout = sampleProvider.fillSample<ApiLayout>("standardLayout")
+        databaseTestHelper?.setLayout(layout)
+    }
     @AfterTest
     fun shutDown() {
         mockWebServer.shutdown()

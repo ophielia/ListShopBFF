@@ -126,4 +126,8 @@ class SyncServiceImpl internal constructor(
             listService.mergeLocalWithServerList()
         }
     }
+
+    override suspend fun isProvisioned(): Boolean = withContext(Dispatchers.Default) {
+       tagService.isProvisioned() && layoutService.isProvisioned()
+    }
 }

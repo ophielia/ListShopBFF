@@ -87,4 +87,10 @@ class LayoutRepositoryImpl(
             )
     }
 
+    override suspend fun isProvisioned(): Boolean {
+
+        return dbRef.layoutDefinitionQueries
+            .countCategories().executeAsOne() > 0
+    }
+
 }

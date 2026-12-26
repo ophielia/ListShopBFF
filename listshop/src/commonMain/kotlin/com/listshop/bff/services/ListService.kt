@@ -9,6 +9,7 @@ interface ListService {
     suspend fun retrieveOrCreateLocalList(): ShoppingList?
     suspend fun mergeLocalWithServerList(): ShoppingList?
     suspend fun clearLocalList()
+    suspend fun clearPublishedList()
     suspend fun retrieveMostRecentList(): ShoppingList
     suspend fun retrieveServerListById(listId: String): ShoppingList?
     suspend fun retrieveLocalList(): ShoppingList?

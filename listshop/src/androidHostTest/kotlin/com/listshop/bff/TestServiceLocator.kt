@@ -51,19 +51,20 @@ internal fun sessionServiceStartup(analyticsHandle: AnalyticsHandle, appInfo: Ap
 }
 internal class TestServiceLocator(
     analyticsHandle: AnalyticsHandle,
-    appInfo: AppInfo
+    appInfo: AppInfo,
+    val databaseFile: java.io.File = Files.createTempFile("bff-e2e-", ".db").toFile()
 ) : BaseServiceLocator(analyticsHandle, appInfo) {
 
 
-    val databaseFile = Files.createTempFile("bff-e2e-", ".db").toFile()
     init {
         println("Test database: ${databaseFile.absolutePath}")
     }
 
 
     override public val sqlDriver: SqlDriver by lazy {
+        val createSchema = databaseFile.length() == 0L
         JdbcSqliteDriver("jdbc:sqlite:${databaseFile.absolutePath}")
-            .also { ListshopDb.Schema.create(it) }
+            .also { if (createSchema) ListshopDb.Schema.create(it) }
     }
 
     override val settings: Settings by lazy {

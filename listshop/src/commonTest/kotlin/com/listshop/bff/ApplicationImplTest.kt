@@ -1,6 +1,10 @@
 package com.listshop.bff
 
+import com.listshop.analytics.Analytics
+import com.listshop.analytics.initDummyAnalytics
 import com.listshop.bff.data.model.ShoppingList
+import com.listshop.bff.data.state.ConnectionStatus
+import com.listshop.bff.usecases.dashboard.Logout
 import com.listshop.bff.data.session.UserSession
 import com.listshop.bff.data.state.UserSessionState
 import com.listshop.bff.exceptions.NonProvisionedException
@@ -30,6 +34,7 @@ class ApplicationImplTest {
     private val gate = CompletableDeferred<Unit>()
     private var attempts = 0
     private var cancelled = false
+    private var referenceDataPresent = true
     private var provisioned = true
     private var listLoaded = false
 
@@ -49,6 +54,7 @@ class ApplicationImplTest {
         }
         everySuspend { lists.retrieveLocalList() } calls { local }
         everySuspend { sync.checkClientApiCompatibility() } calls { true }
+        everySuspend { sync.isProvisioned() } calls { referenceDataPresent }
         everySuspend { sync.refreshLookupData() } calls { Unit }
         everySuspend { lists.retrieveServerList() } calls {
             listLoaded = true
@@ -187,6 +193,8 @@ class ApplicationImplTest {
         assertFalse(listLoaded)
     }
 
+
+
     @Test
     fun waitsForTreeAndIgnoresDuplicateCalls() = runTest {
         val app = application(this)
@@ -203,6 +211,52 @@ class ApplicationImplTest {
         app.initialize()
         advanceUntilIdle()
         assertEquals(1, attempts)
+    }
+
+    @Test
+    fun offlineStartupRequiresProvisioningBeforeBuildingTreeOrCreatingList() = runTest {
+        referenceDataPresent = false
+        val app = application(this) { false }
+        everySuspend { lists.retrieveOrCreateLocalList() } calls {
+            listLoaded = true
+            ShoppingList.empty()
+        }
+        gate.complete(Unit)
+        app.initialize()
+        runCurrent()
+
+        assertEquals(InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable), app.state.value.initialization)
+        assertEquals(0, attempts)
+        assertFalse(listLoaded)
+        assertNull(trees.currentTagTree.value)
+        assertNull(published.currentShoppingList.value)
+    }
+
+    @Test
+    fun onlineStartupRechecksProvisioningAfterEachRefresh() = runTest {
+        var refreshes = 0
+        referenceDataPresent = false
+        val app = application(this)
+        everySuspend { sync.refreshLookupData() } calls {
+            referenceDataPresent = ++refreshes == 2
+        }
+        val serverList = ShoppingList.empty().copy(externalId = "42")
+        everySuspend { lists.retrieveServerList() } calls { serverList }
+        gate.complete(Unit)
+        app.initialize()
+        runCurrent()
+
+        assertEquals(InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable), app.state.value.initialization)
+        assertEquals(0, attempts)
+        assertNull(trees.currentTagTree.value)
+        assertNull(published.currentShoppingList.value)
+
+        app.initialize()
+        runCurrent()
+        assertEquals(2, refreshes)
+        assertEquals(InitializationState.Ready, app.state.value.initialization)
+        assertSame(serverList, published.currentShoppingList.value)
+        assertSame(tree, trees.currentTagTree.value)
     }
 
     @Test
@@ -260,6 +314,49 @@ class ApplicationImplTest {
         advanceUntilIdle()
         assertEquals(2, attempts)
         assertSame(tree, trees.currentTagTree.value)
+        assertEquals(InitializationState.Ready, app.state.value.initialization)
+    }
+
+    @Test
+    fun logoutDuringStartupRejectsLateListAndAllowsRetry() = runTest {
+        val old = ShoppingList.empty().copy(externalId = "old")
+        val fresh = ShoppingList.empty().copy(externalId = "new")
+        val release = CompletableDeferred<Unit>()
+        var requests = 0
+        val delayed = object : ListService by lists {
+            override suspend fun retrieveServerList(): ShoppingList {
+                requests++
+                // Simulate a transport that finishes even after cancellation.
+                withContext(NonCancellable) { release.await() }
+                return old
+            }
+        }
+        val app = application(this, delayed)
+        gate.complete(Unit)
+        app.initialize()
+        runCurrent()
+        val users = mock<UserService>()
+        everySuspend { users.logoutUser(true) } calls { userState = UserSessionState.UserLoggedOut }
+        everySuspend { sync.syncLookupData(ConnectionStatus.Offline) } calls { TagTree() }
+        val analytics = initDummyAnalytics(object : Analytics {
+            override fun sendEvent(eventName: String, eventArgs: Map<String, Any>) = Unit
+        })
+        try {
+            assertEquals(1, requests)
+            Logout(ConnectionStatus.Offline, users, sync, sessions, analytics).process()
+        } finally {
+            release.complete(Unit)
+        }
+        runCurrent()
+        assertNull(published.currentShoppingList.value)
+        assertNull(trees.currentTagTree.value)
+        assertEquals(InitializationState.NotInitialized, app.state.value.initialization)
+
+        everySuspend { lists.retrieveOrCreateLocalList() } calls { fresh }
+        app.initialize()
+        runCurrent()
+        assertEquals(AuthenticationState.LoggedOut, app.state.value.authentication)
+        assertSame(fresh, published.currentShoppingList.value)
         assertEquals(InitializationState.Ready, app.state.value.initialization)
     }
 

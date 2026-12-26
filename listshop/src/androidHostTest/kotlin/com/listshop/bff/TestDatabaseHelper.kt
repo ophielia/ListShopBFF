@@ -1,19 +1,10 @@
 package com.listshop.bff
 
-import com.listshop.bff.data.model.ListShopAmount
-import com.listshop.bff.data.model.ShoppingList
-import com.listshop.bff.data.model.ShoppingListDetail
-import com.listshop.bff.data.model.ShoppingListItem
-import com.listshop.bff.data.model.Tag
+import com.listshop.bff.data.model.*
+import com.listshop.bff.data.remote.ApiLayout
+import com.listshop.bff.data.remote.ApiLayoutCategory
 import com.listshop.bff.data.remote.ApiShoppingList
-import com.listshop.bff.db.ListCategoryEntity
-import com.listshop.bff.db.ListInfoEntity
-import com.listshop.bff.db.ListItemDetailEntity
-import com.listshop.bff.db.ListItemEntity
-import com.listshop.bff.db.ShoppingListEntity
-import com.listshop.bff.db.TagEntity
-import com.listshop.bff.db.UserInfoEntity
-import com.listshop.bff.db.UserPropertiesEntity
+import com.listshop.bff.db.*
 import com.listshop.bff.repositories.ListShopDatabase
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDateTime
@@ -29,19 +20,20 @@ class TestDatabaseHelper(
         listShopDatabase.db.layoutDefinitionQueries.removeAllData()
     }
 
-    fun standardUser():UserInfoEntity {
+    fun standardUser(): UserInfoEntity {
         val now = Clock.System.now()
         val created = LocalDateTime.parse("2017-02-15T18:00:00.000")
         val lastSeen = LocalDateTime.parse("2024-01-01T18:00:00.000")
         val lastSignedIn = LocalDateTime.parse("2024-07-01T18:00:00.000")
 
-        return UserInfoEntity("user@the-list-shop.com",
+        return UserInfoEntity(
+            "user@the-list-shop.com",
             "a randomized token",
-                    created.toString(),
+            created.toString(),
             lastSeen.toString(),
             lastSignedIn.toString(),
             lastSignedIn.toString()
-            )
+        )
     }
 
     fun standardListInfo(): ListInfoEntity {
@@ -66,7 +58,12 @@ class TestDatabaseHelper(
             return
         }
         listShopDatabase.db.userSessionDefinitionQueries.insertIntoUserInfo(
-            user.userName,user.userToken, user.userInfoCreated, user.userLastSeen,user.userLastSignedIn, user.userCreatedOnServer
+            user.userName,
+            user.userToken,
+            user.userInfoCreated,
+            user.userLastSeen,
+            user.userLastSignedIn,
+            user.userCreatedOnServer
         )
     }
 
@@ -81,7 +78,8 @@ class TestDatabaseHelper(
             tag.parentId,
             tag.power,
             tag.tagType,
-            tag.userId)
+            tag.userId
+        )
     }
 
     fun setShoppingList(shoppingList: ShoppingList) {
@@ -92,11 +90,13 @@ class TestDatabaseHelper(
         for (cat in shoppingList.categories) {
             val catId = cat.externalId.toString()
             var detailList = mutableListOf<ListItemDetailEntity>();
-            val items = cat.items.map {mapShoppingListItem(it, catId, detailList)}
+            val items = cat.items.map { mapShoppingListItem(it, catId, detailList) }
             insertDetails(detailList)
             val categoryEntity =
-                ListCategoryEntity(cat.name, cat.externalId.toString(), listId,
-                    cat.displayOrder)
+                ListCategoryEntity(
+                    cat.name, cat.externalId.toString(), listId,
+                    cat.displayOrder
+                )
             itemsByCategory.put(categoryEntity, items)
         }
         // save list
@@ -137,9 +137,13 @@ class TestDatabaseHelper(
 
     }
 
-    private fun mapShoppingListItem(it: ShoppingListItem, catId: String, detailList: MutableList<ListItemDetailEntity>): ListItemEntity {
+    private fun mapShoppingListItem(
+        it: ShoppingListItem,
+        catId: String,
+        detailList: MutableList<ListItemDetailEntity>
+    ): ListItemEntity {
         val itemId = it.externalId
-        val details = it.details.map{ mapShoppingListItemDetail(it,itemId) }
+        val details = it.details.map { mapShoppingListItemDetail(it, itemId) }
         detailList.addAll(details)
         return ListItemEntity(
             externalId = it.externalId,
@@ -183,8 +187,10 @@ class TestDatabaseHelper(
     }
 
 
-
-    private fun setShoppingList(shoppingList: ShoppingListEntity?, itemsByCategory: Map<ListCategoryEntity, List<ListItemEntity>>) {
+    private fun setShoppingList(
+        shoppingList: ShoppingListEntity?,
+        itemsByCategory: Map<ListCategoryEntity, List<ListItemEntity>>
+    ) {
         if (shoppingList == null) {
             return
         }
@@ -259,10 +265,11 @@ class TestDatabaseHelper(
         listShopDatabase.db.userSessionDefinitionQueries.insertIntoUserProperties(key, value)
     }
 
-    fun currentListInfo() : List<ListInfoEntity>{
+    fun currentListInfo(): List<ListInfoEntity> {
         return listShopDatabase.db.userSessionDefinitionQueries.selectAllListInfos().executeAsList()
     }
-    fun currentUserInfo() : List<UserInfoEntity>{
+
+    fun currentUserInfo(): List<UserInfoEntity> {
         return listShopDatabase.db.userSessionDefinitionQueries.selectAllUserInfos().executeAsList()
     }
 
@@ -272,7 +279,7 @@ class TestDatabaseHelper(
             lastUpdate = null,
             localListUpdated = null,
             serverListId = listId,
-            lookupDataLastSynced =null,
+            lookupDataLastSynced = null,
             statisticsLastSynced = null,
             localLastSynced = null,
             serverListLastSynced = null
@@ -293,7 +300,64 @@ class TestDatabaseHelper(
                 power = "1",
                 tagType = t.tagType,
                 userId = null
-            ) }
+            )
+        }
+    }
+
+    fun setLayout(layout: ApiLayout) {
+        listShopDatabase.db.layoutDefinitionQueries.transaction {
+            // try the tag mappings first
+            val layoutId = layout.externalId ?: ""
+            for (cat in layout.categories) {
+                val catId = cat.externalId
+                // insert category mappings into table
+                val mappings = cat.tags.map { tag -> tag.externalId }
+                    .map { tid -> LayoutCategoryMappingEntity(catId, tid) }
+                insertLayoutMappings(catId, mappings)
+                // insert category
+                insertLayoutCategory(layoutId, cat)
+            }
+            // insert layout into table
+            insertLayout(layout)
+        }
+    }
+
+    private fun insertLayoutCategory(layoutId: String, cat: ApiLayoutCategory) {
+        //MM add error or dont save if no external id
+        listShopDatabase.db.layoutDefinitionQueries
+            .insertIntoLayoutCategoryEntity(
+                name = cat.name ?: "",
+                externalId = cat.externalId,
+                layoutExternalId = layoutId,
+                displayOrder = cat.displayOrder,
+                isDefault = cat.isDefault
+            )
+    }
+
+    private fun insertLayout(layout: ApiLayout) {
+        listShopDatabase.db.layoutDefinitionQueries
+            .insertIntoLayoutEntity(
+                name = layout.name,
+                externalId = layout.externalId,
+                isDefault = layout.isDefault,
+                userId = layout.userId
+            )
+    }
+
+    private fun insertLayoutMappings(
+        catId: String,
+        mappings: List<LayoutCategoryMappingEntity>
+    ) {
+        listShopDatabase.db.layoutDefinitionQueries.transaction {
+            mappings.forEach { mappingEntity ->
+                listShopDatabase.db.layoutDefinitionQueries
+                    .insertIntoLayoutCategoryMappingEntity(
+                        catId,
+                        mappingEntity.tagExternalId
+                    )
+
+            }
+        }
     }
 
     fun loadStandardListLocally(apiList: ApiShoppingList) {

@@ -53,5 +53,9 @@ class LayoutServiceImpl internal constructor(
         layoutRepo.saveCategoryMappingLocally(newTag, category)
     }
 
+    override suspend fun isProvisioned(): Boolean = withContext(Dispatchers.Default) {
+        layoutRepo.isProvisioned()
+    }
+
 }
 

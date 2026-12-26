@@ -13,15 +13,13 @@ import com.listshop.bff.repositories.impl.SessionInfoRepositoryImpl
 import com.listshop.bff.repositories.impl.TagRepositoryImpl
 import com.listshop.bff.services.*
 import com.listshop.bff.services.impl.*
-import com.listshop.bff.ucp.DashboardUCP
-import com.listshop.bff.ucp.ListManagementUCP
-import com.listshop.bff.ucp.ListUCP
-import com.listshop.bff.ucp.OnboardingUCP
-import com.listshop.bff.ucp.SystemUCP
-import com.listshop.bff.ucp.TagUCP
+import com.listshop.bff.ucp.*
 import com.russhwolf.settings.Settings
 import io.ktor.client.engine.*
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 
 internal const val SETTINGS_KEY = "KMMBridgeKickStartSettings"
 internal const val DB_NAME = "ListshopDb"
@@ -154,6 +152,7 @@ internal abstract class BaseServiceLocator(
             remoteApi = shoppingListApi,
             sessionService = sessionService,
             listRepo = listRepository,
+            shoppingListStore = shoppingListStore,
             listShopAnalytics = listShopAnalytics
         )
     }
@@ -170,7 +169,6 @@ internal abstract class BaseServiceLocator(
         UserServiceImpl(
             remoteApi = userApi,
             sessionService = sessionService,
-            sessionScopeManager = sessionScopeManager,
             listService = listService,
             tagService = tagService,
             analyticsHandle = analyticsHandle

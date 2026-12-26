@@ -12,4 +12,5 @@ interface TagRepository {
     suspend fun updateApiTagLocally(tagId: String, tagName: String)
     suspend fun searchTags(fragment: String, tagTypes: List<String>, excludeGroups: Boolean) : List<TagEntity>
     suspend fun clearLocalUserTags()
+    suspend fun isProvisioned(): Boolean
 }

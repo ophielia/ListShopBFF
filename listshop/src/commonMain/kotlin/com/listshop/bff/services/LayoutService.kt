@@ -6,4 +6,5 @@ interface LayoutService {
     suspend fun retrieveLayoutsAndSaveLocally()
     suspend fun clearUserLayouts()
     suspend fun updateLayoutInformationForTag(newTag: ApiTag)
+    suspend fun isProvisioned(): Boolean
 }

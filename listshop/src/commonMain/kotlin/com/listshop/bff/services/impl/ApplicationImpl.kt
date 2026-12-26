@@ -51,13 +51,16 @@ internal class ApplicationImpl(
     }
 
     private suspend fun initializeApplication(): InitializationState {
+        val compatibility = checkStartupCompatibility()
+        if (compatibility != null && !compatibility) return InitializationState.Failed(InitializationFailure.UpgradeRequired)
+
         return sessionScopeManager.execute {
             initializeSession()
 
-            when (checkStartupCompatibility()) {
-                false -> return@execute InitializationState.Failed(InitializationFailure.UpgradeRequired)
-                true -> initializeOnline()
-                null -> initializeOffline()
+            if (compatibility ?: false) {
+                initializeOnline()
+            } else {
+                initializeOffline()
             }
             InitializationState.Ready
         }
@@ -93,6 +96,9 @@ internal class ApplicationImpl(
     }
 
     private suspend fun initializeOffline() {
+        if (!syncService.isProvisioned()) {
+            throw NonProvisionedException("Application is not yet provisioned.")
+        }
         val tree = tagService.buildTagTree()
         val list = listService.retrieveOrCreateLocalList()
         currentCoroutineContext().ensureActive()
@@ -103,6 +109,9 @@ internal class ApplicationImpl(
     private suspend fun initializeOnline() = coroutineScope {
         val pendingTree = async {
             syncService.refreshLookupData()
+            if (!syncService.isProvisioned()) {
+                throw NonProvisionedException("Application is not yet provisioned.")
+            }
             tagService.buildTagTree()
         }
         val list = coordinator.loadOnlineList()

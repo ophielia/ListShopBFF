@@ -63,6 +63,9 @@ class TagRepositoryImpl(
     override suspend fun clearLocalUserTags() {
         dbRef.tagDefinitionQueries.removeUserTags()
     }
+    override suspend fun isProvisioned(): Boolean {
+        return dbRef.tagDefinitionQueries.tagCount().executeAsOne() > 0
+    }
 
     override suspend fun searchTags(
         fragment: String,

@@ -108,6 +108,10 @@ class TagServiceImpl internal constructor(
         ShoppingListTag.create(updatedTag, true)
     }
 
+    override suspend fun isProvisioned(): Boolean = withContext(Dispatchers.Default) {
+         tagRepo.isProvisioned()
+    }
+
     override suspend fun searchTags(
         fragment: String,
         tagTypes: List<String>,

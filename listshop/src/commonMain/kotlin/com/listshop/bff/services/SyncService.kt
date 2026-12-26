@@ -11,5 +11,6 @@ interface SyncService {
     suspend fun syncLookupData(connectionStatus: ConnectionStatus): TagTree
     suspend fun loadMergedShoppingList(connectionStatus: ConnectionStatus): ShoppingList?
     suspend fun mergeLocalListWithServer()
+    suspend fun isProvisioned(): Boolean
 
 }

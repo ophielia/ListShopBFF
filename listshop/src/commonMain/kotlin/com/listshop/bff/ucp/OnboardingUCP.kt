@@ -12,10 +12,9 @@ import com.listshop.bff.usecases.onboarding.RequestPasswordReset
 import com.listshop.bff.usecases.onboarding.SignIn
 import com.listshop.bff.usecases.onboarding.SignUp
 import com.listshop.bff.usecases.system.LegacySystemGetLaunchScreen
-import com.listshop.bff.usecases.system.SystemGetLaunchScreen
 import com.listshop.bff.usecases.system.SystemInitializeClient
 
-class OnboardingUCP internal constructor (
+class OnboardingUCP internal constructor(
     private val sessionService: SessionService,
     private val listService: ListService,
     private val userService: UserService,
@@ -31,17 +30,6 @@ class OnboardingUCP internal constructor (
         return useCase.process()
     }
 
-    @Throws(Exception::class)
-    suspend fun systemGetLaunchScreen(connectionStatus: ConnectionStatus): LegacyBFFResult<Pair<TransitionViewState, TagTree>> {
-        val useCase = SystemGetLaunchScreen(
-            connectionStatus = connectionStatus,
-            sessionService = sessionService,
-            listService = listService,
-            syncService = syncService,
-            analyticsHandle = analyticsHandle
-        )
-        return useCase.process()
-    }
 
     @Throws(Exception::class)
     suspend fun systemInitializeClient(connectionStatus: ConnectionStatus): LegacyBFFResult<TagTree> {
@@ -50,7 +38,7 @@ class OnboardingUCP internal constructor (
             sessionService = sessionService,
             syncService = syncService,
             listService = listService,
-            shoppingListStore =  shoppingListStore,
+            shoppingListStore = shoppingListStore,
             analyticsHandle = analyticsHandle
         )
         return useCase.process()

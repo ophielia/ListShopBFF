@@ -31,7 +31,6 @@ class UserServiceImpl internal constructor(
     private val listService: ListService,
     private val tagService: TagService,
     private val sessionService: SessionService,
-    private val sessionScopeManager: SessionScopeManager,
     private val analyticsHandle: AnalyticsHandle
 ) : UserService {
     override suspend fun authenticateUser() = withContext(Dispatchers.Default) {
@@ -54,14 +53,14 @@ class UserServiceImpl internal constructor(
             logoutOnServer()
         }
 
-        // remove local list
+        // remove  lists
         listService.clearLocalList()
+        listService.clearPublishedList()
 
         // clear token in session
         val userName = sessionService.currentUserSession().userName
         sessionService.clearSessionData()
         sessionService.setUserName(userName ?: "")
-        sessionScopeManager.reset()
     }
 
     override suspend fun signInUser(userName: String, password: String) = withContext(Dispatchers.Default) {
