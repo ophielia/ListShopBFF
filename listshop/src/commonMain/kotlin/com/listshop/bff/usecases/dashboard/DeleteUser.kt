@@ -10,7 +10,7 @@ import com.listshop.bff.services.SyncService
 import com.listshop.bff.services.UserService
 import com.listshop.bff.usecases.validators.ConnectionStatusValidator
 
-class DeleteUser(
+class DeleteUser internal constructor(
     private val userService: UserService,
     private val listService: ListService,
     private val connectionStatus: ConnectionStatus,

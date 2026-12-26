@@ -12,7 +12,7 @@ import com.listshop.bff.data.state.UserSessionState
 import com.listshop.bff.services.ListService
 import com.listshop.bff.services.SessionService
 
-class NavigateToListManagement(
+class NavigateToListManagement internal constructor(
     private val connectionStatus: ConnectionStatus,
     private val listService: ListService,
     private val sessionService: SessionService,

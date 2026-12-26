@@ -265,6 +265,9 @@ class TestDatabaseHelper(
         listShopDatabase.db.userSessionDefinitionQueries.insertIntoUserProperties(key, value)
     }
 
+    fun localListId(): String? =
+        listShopDatabase.db.listDefinitionQueries.selectLocalListId().executeAsList().singleOrNull()?.externalId
+
     fun currentListInfo(): List<ListInfoEntity> {
         return listShopDatabase.db.userSessionDefinitionQueries.selectAllListInfos().executeAsList()
     }

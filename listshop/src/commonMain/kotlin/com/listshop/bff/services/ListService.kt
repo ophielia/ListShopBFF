@@ -1,8 +1,12 @@
 package com.listshop.bff.services
 
+import com.listshop.bff.PendingList
 import com.listshop.bff.data.model.ShoppingList
 
-interface ListService {
+internal interface ListService {
+    // Startup defers persistence until provisioning and the selection check succeed.
+    suspend fun fetchCurrentList(): PendingList?
+    suspend fun fetchMergedList(): PendingList?
 
     suspend fun mergeLocalWithServerList(): ShoppingList?
 
@@ -10,6 +14,7 @@ interface ListService {
     suspend fun retrieveCurrentList(): ShoppingList?
 
     suspend fun retrieveMostRecentList(): ShoppingList
+    suspend fun selectCurrentList(listId: String): Boolean
     suspend fun retrieveServerListById(listId: String): ShoppingList?
     suspend fun retrieveLocalList(): ShoppingList?
 

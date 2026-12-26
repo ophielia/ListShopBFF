@@ -12,7 +12,7 @@ import com.listshop.bff.services.ListService
 import com.listshop.bff.services.SessionService
 import com.listshop.bff.usecases.validators.ConnectionStatusValidator
 
-class GetCurrentList(
+class GetCurrentList internal constructor(
     private val connectionStatus: ConnectionStatus,
     private val sessionService: SessionService,
     private val listService: ListService,

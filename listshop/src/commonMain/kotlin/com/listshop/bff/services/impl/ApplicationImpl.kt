@@ -1,6 +1,8 @@
 package com.listshop.bff.services.impl
 
 import com.listshop.bff.ApplicationStateStore
+import com.listshop.bff.CurrentListCoordinator
+import com.listshop.bff.PendingList
 import com.listshop.bff.SessionScopeManager
 import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.TagTreeStore
@@ -51,17 +53,14 @@ internal class ApplicationImpl(
     }
 
     private suspend fun initializeApplication(): InitializationState {
+        val snapshot = listStore.coordinator.snapshot()
         val compatibility = checkStartupCompatibility()
         if (compatibility != null && !compatibility) return InitializationState.Failed(InitializationFailure.UpgradeRequired)
 
         return sessionScopeManager.execute {
             initializeSession()
 
-            if (compatibility ?: false) {
-                initializeOnline()
-            } else {
-                initializeOffline()
-            }
+            initializeData(snapshot, online = compatibility == true)
             InitializationState.Ready
         }
 
@@ -95,30 +94,26 @@ internal class ApplicationImpl(
         applicationStateStore.updateAuthenticationState(authenticationState)
     }
 
-    private suspend fun initializeOffline() {
-        if (!syncService.isProvisioned()) {
-            throw NonProvisionedException("Application is not yet provisioned.")
-        }
-        val tree = tagService.buildTagTree()
-        val list = listService.retrieveOrCreateLocalList()
-        currentCoroutineContext().ensureActive()
-        tagTreeStore.publish(tree)
-        listStore.publish(list)
-    }
+    private suspend fun initializeData(snapshot: CurrentListCoordinator.Snapshot?, online: Boolean) = coroutineScope {
+        // Fetch in parallel with provisioning, but defer all local writes until setup succeeds.
+        val remote = if (online && state.value.authentication == AuthenticationState.Authenticated) {
+            async { coordinator.loadOnlineList() }
+        } else null
 
-    private suspend fun initializeOnline() = coroutineScope {
-        val pendingTree = async {
-            syncService.refreshLookupData()
-            if (!syncService.isProvisioned()) {
-                throw NonProvisionedException("Application is not yet provisioned.")
-            }
-            tagService.buildTagTree()
+        if (online) syncService.refreshLookupData()
+        if (!syncService.isProvisioned()) throw NonProvisionedException("Application is not yet provisioned.")
+
+        val tree = async { tagService.buildTagTree() }
+        val pending = if (remote != null) {
+            remote.await()
+        } else {
+            listService.retrieveOrCreateLocalList()?.let { PendingList(it) }
         }
-        val list = coordinator.loadOnlineList()
-        val tree = pendingTree.await()
+        if (pending != null) listStore.coordinator.publish(snapshot, pending)
+
+        val readyTree = tree.await()
         ensureActive()
-        tagTreeStore.publish(tree)
-        if (list != null) listStore.publish(list)
+        tagTreeStore.publish(readyTree)
     }
 
     override val state: StateFlow<ApplicationState>

@@ -3,31 +3,23 @@ package com.listshop.bff.usecases.list
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
 import com.listshop.analytics.error
-import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
 import com.listshop.bff.data.bff.LegacyBFFError
 import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.services.ListService
-import com.listshop.bff.services.SessionService
 import com.listshop.bff.usecases.validators.ConnectionStatusValidator
 import kotlinx.coroutines.CancellationException
 
 class SetCurrentList internal constructor(
     private val listId: String,
-    private val sessionService: SessionService,
     private val listService: ListService,
-    private val shoppingListStore: ShoppingListStore,
     private val analyticsHandle: AnalyticsHandle
 ) : ConnectionStatusValidator {
     suspend fun process(): LegacyBFFResult<Unit> {
         analyticsHandle.debug("Set Current List - begin use case")
         try {
-            val retrievedList = listService.retrieveServerListById(listId)
-            if (retrievedList?.externalId == listId) {
-                analyticsHandle.debug("Seting current list id to $listId, and publishing list")
-                sessionService.setCurrentListId(listId)
-                shoppingListStore.publish(retrievedList)
+            if (listService.selectCurrentList(listId)) {
                 analyticsHandle.debug("Set Current List - end use case")
                 return LegacyBFFResult.Success(value = Unit)
             }
@@ -44,7 +36,7 @@ class SetCurrentList internal constructor(
             LegacyBFFError(
                 type = BFFErrorType.UNKNOWN,
                 subType = BFFErrorSubtype.UNKNOWN,
-                message = "mismatched ids"
+                message = "List selection was superseded or the response ID did not match"
             )
         )
     }

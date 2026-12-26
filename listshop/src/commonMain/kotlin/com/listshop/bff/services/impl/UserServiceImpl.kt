@@ -1,6 +1,7 @@
 package com.listshop.bff.services.impl
 
 import com.listshop.analytics.AnalyticsHandle
+import com.listshop.bff.ApplicationStateStore
 import com.listshop.bff.data.model.TokenType
 import com.listshop.bff.data.remote.ApiDeviceInfo
 import com.listshop.bff.data.remote.ApiProperty

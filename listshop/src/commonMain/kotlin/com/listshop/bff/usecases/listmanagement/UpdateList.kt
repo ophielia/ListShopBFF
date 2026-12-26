@@ -12,7 +12,7 @@ import com.listshop.bff.services.SessionService
 import com.listshop.bff.usecases.validators.ConnectionStatusValidator
 import com.listshop.bff.usecases.validators.UserLoggedInValidator
 
-class UpdateList(
+class UpdateList internal constructor(
     private val connectionStatus: ConnectionStatus,
     private val listId: String,
     private val listName: String,

@@ -18,7 +18,7 @@ import com.listshop.bff.services.SyncService
 import com.listshop.bff.services.TagTree
 import com.listshop.bff.services.UserService
 
-class SignUp(
+class SignUp internal constructor(
     private val userName: String,
     private val password: String,
     private val connectionStatus: ConnectionStatus,

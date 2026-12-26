@@ -35,9 +35,7 @@ class ListUCP internal constructor(
     suspend fun setCurrentList(listId: String): LegacyBFFResult<Unit> {
         val useCase = SetCurrentList(
             listId = listId,
-            sessionService = sessionService,
             listService = listService,
-            shoppingListStore = shoppingListStore,
             analyticsHandle = analyticsHandle
         )
         return sessionScopeManager.execute { useCase.process() }

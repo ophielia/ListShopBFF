@@ -4,6 +4,7 @@ import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
 import com.listshop.analytics.error
 import com.listshop.bff.ShoppingListStore
+import com.listshop.bff.PendingList
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
 import com.listshop.bff.data.bff.LegacyBFFError
@@ -73,7 +74,9 @@ class SystemInitializeClient internal constructor(
 
     private suspend fun publishCurrentListIfAvailable() {
         try {
-            listService.retrieveCurrentList()?.let(shoppingListStore::publish)
+            val snapshot = shoppingListStore.coordinator.snapshot() ?: return
+            val list = listService.retrieveCurrentList() ?: return
+            shoppingListStore.coordinator.publish(snapshot, PendingList(list))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

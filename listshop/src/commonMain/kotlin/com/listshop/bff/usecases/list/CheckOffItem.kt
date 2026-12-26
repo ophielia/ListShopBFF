@@ -13,7 +13,7 @@ import com.listshop.bff.services.ListSession
 import com.listshop.bff.services.SessionService
 import com.listshop.bff.usecases.validators.ConnectionStatusValidator
 
-class CheckOffItem(
+class CheckOffItem internal constructor(
     private val listId: String?,
     private val itemId: String?,
     private val tagId: String,

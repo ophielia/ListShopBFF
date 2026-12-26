@@ -19,7 +19,7 @@ import com.listshop.bff.services.SessionService
 import com.listshop.bff.usecases.validators.ConnectionStatusValidator
 import com.listshop.bff.usecases.validators.UserLoggedInValidator
 
-class SelectListForEdit(
+class SelectListForEdit internal constructor(
     private val connectionStatus: ConnectionStatus,
     private val listId: String,
     private val listService: ListService,

@@ -35,7 +35,7 @@ class ApplicationImplTest {
     private var attempts = 0
     private var cancelled = false
     private var referenceDataPresent = true
-    private var provisioned = true
+    private var treeAvailable = true
     private var listLoaded = false
 
     private fun TestScope.application(
@@ -56,7 +56,7 @@ class ApplicationImplTest {
         everySuspend { sync.checkClientApiCompatibility() } calls { true }
         everySuspend { sync.isProvisioned() } calls { referenceDataPresent }
         everySuspend { sync.refreshLookupData() } calls { Unit }
-        everySuspend { lists.retrieveCurrentList() } calls {
+        everySuspend { lists.fetchCurrentList() } calls {
             listLoaded = true
             null
         }
@@ -69,7 +69,7 @@ class ApplicationImplTest {
                     cancelled = true
                     throw e
                 }
-                if (!provisioned) throw NonProvisionedException()
+                if (!treeAvailable) throw NonProvisionedException()
                 return tree
             }
         }
@@ -115,9 +115,9 @@ class ApplicationImplTest {
         selectedId = "42"
         local = ShoppingList.empty().copy(externalId = "42")
         val merged = local!!.copy(name = "Merged")
-        everySuspend { lists.mergeLocalWithServerList() } calls {
+        everySuspend { lists.fetchMergedList() } calls {
             assertEquals(SynchronizationState.Synchronizing, app.state.value.synchronization)
-            merged
+            PendingList(merged)
         }
         gate.complete(Unit)
         app.initialize()
@@ -144,7 +144,7 @@ class ApplicationImplTest {
         }
         store.updateConnectivity(ConnectivityState.Unknown)
         gate.complete(Unit)
-        provisioned = false
+        referenceDataPresent = false
         app.initialize()
         advanceUntilIdle()
         runCurrent()
@@ -155,7 +155,7 @@ class ApplicationImplTest {
             app.state.value.initialization
         )
 
-        provisioned = true
+        referenceDataPresent = true
         app.initialize()
         advanceUntilIdle()
         assertEquals(2, checks)
@@ -193,7 +193,7 @@ class ApplicationImplTest {
         selectedId = "42"
         local = ShoppingList.empty().copy(externalId = "42")
         val slowLists = object : ListService by lists {
-            override suspend fun mergeLocalWithServerList(): ShoppingList? = awaitCancellation()
+            override suspend fun fetchMergedList(): PendingList? = awaitCancellation()
         }
         val app = application(this, slowLists)
         gate.complete(Unit)
@@ -208,6 +208,62 @@ class ApplicationImplTest {
         assertFalse(listLoaded)
     }
 
+
+    @Test
+    fun provisionedListCommitsWhileTreeIsStillBuilding() = runTest {
+        val app = application(this)
+        val server = ShoppingList.empty().copy(externalId = "111")
+        var saved: ShoppingList? = null
+        everySuspend { lists.fetchCurrentList() } calls { PendingList(server) { saved = server } }
+        app.initialize()
+        runCurrent()
+        assertSame(server, saved)
+        assertSame(server, published.currentShoppingList.value)
+        assertNull(trees.currentTagTree.value)
+        assertEquals(InitializationState.Initializing, app.state.value.initialization)
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(InitializationState.Ready, app.state.value.initialization)
+    }
+
+    @Test
+    fun selectionWinsAgainstDelayedStartup() = runTest { overlap(selectionFirst = false) }
+
+    @Test
+    fun startupCannotReplaceInFlightSelection() = runTest { overlap(selectionFirst = true) }
+
+    private suspend fun TestScope.overlap(selectionFirst: Boolean) {
+        val response = CompletableDeferred<Unit>()
+        val selection = CompletableDeferred<Unit>()
+        val old = ShoppingList.empty().copy(externalId = "111")
+        val chosen = old.copy(externalId = "222")
+        var saved: ShoppingList? = null
+        val delayed = object : ListService by lists {
+            override suspend fun fetchCurrentList(): PendingList {
+                response.await()
+                return PendingList(old) { saved = old }
+            }
+        }
+        val app = application(this, delayed)
+        gate.complete(Unit)
+        val selecting = async(start = CoroutineStart.LAZY) {
+            published.coordinator.select("222") {
+                selection.await()
+                PendingList(chosen) { saved = chosen }
+            }
+        }
+        if (selectionFirst) selecting.start() else app.initialize()
+        runCurrent()
+        if (selectionFirst) app.initialize() else selecting.start()
+        runCurrent()
+        selection.complete(Unit)
+        assertTrue(selecting.await())
+        response.complete(Unit)
+        advanceUntilIdle()
+        assertSame(chosen, saved)
+        assertSame(chosen, published.currentShoppingList.value)
+        assertEquals(InitializationState.Ready, app.state.value.initialization)
+    }
 
     @Test
     fun waitsForTreeAndIgnoresDuplicateCalls() = runTest {
@@ -258,7 +314,7 @@ class ApplicationImplTest {
             referenceDataPresent = ++refreshes == 2
         }
         val serverList = ShoppingList.empty().copy(externalId = "42")
-        everySuspend { lists.retrieveCurrentList() } calls { serverList }
+        everySuspend { lists.fetchCurrentList() } calls { PendingList(serverList) }
         gate.complete(Unit)
         app.initialize()
         runCurrent()
@@ -287,7 +343,7 @@ class ApplicationImplTest {
             null
         }
         gate.complete(Unit)
-        provisioned = false
+        referenceDataPresent = false
         app.initialize()
         advanceUntilIdle()
         assertEquals(
@@ -295,7 +351,7 @@ class ApplicationImplTest {
             app.state.value.initialization
         )
         assertFalse(listLoaded)
-        provisioned = true
+        referenceDataPresent = true
         app.initialize()
         advanceUntilIdle()
         assertEquals(InitializationState.Ready, app.state.value.initialization)
@@ -305,7 +361,7 @@ class ApplicationImplTest {
     @Test
     fun childFailureDoesNotPublishReadyOrPreventRetry() = runTest {
         val app = application(this)
-        provisioned = false
+        treeAvailable = false
         gate.complete(Unit)
         app.initialize()
         advanceUntilIdle()
@@ -315,7 +371,7 @@ class ApplicationImplTest {
         )
         assertNull(trees.currentTagTree.value)
 
-        provisioned = true
+        treeAvailable = true
         app.initialize()
         advanceUntilIdle()
         assertEquals(InitializationState.Ready, app.state.value.initialization)
@@ -350,11 +406,11 @@ class ApplicationImplTest {
         val release = CompletableDeferred<Unit>()
         var requests = 0
         val delayed = object : ListService by lists {
-            override suspend fun retrieveCurrentList(): ShoppingList {
+            override suspend fun fetchCurrentList(): PendingList {
                 requests++
                 // Simulate a transport that finishes even after cancellation.
                 withContext(NonCancellable) { release.await() }
-                return old
+                return PendingList(old)
             }
         }
         val app = application(this, delayed)
@@ -369,7 +425,7 @@ class ApplicationImplTest {
         })
         try {
             assertEquals(1, requests)
-            Logout(ConnectionStatus.Offline, users, sync, sessions, analytics).process()
+            Logout(ConnectionStatus.Offline, users, sync, sessions, published, trees, analytics).process()
         } finally {
             release.complete(Unit)
         }

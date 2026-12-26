@@ -7,7 +7,7 @@ import com.listshop.bff.services.ListService
 import com.listshop.bff.services.SessionService
 import com.listshop.bff.services.UserService
 
-class GetMostRecentListForUser(
+class GetMostRecentListForUser internal constructor(
     private val connectionStatus: ConnectionStatus,
     private val sessionService: SessionService,
     private val userService: UserService,

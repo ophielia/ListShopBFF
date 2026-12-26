@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 internal class ShoppingListStore {
+    val coordinator = CurrentListCoordinator(this)
     private val currentList = MutableStateFlow<ShoppingList?>(null)
     val currentShoppingList = currentList.asStateFlow()
 
