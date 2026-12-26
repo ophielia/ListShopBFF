@@ -3,9 +3,9 @@ package com.listshop.bff.usecases.dashboard
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
 import com.listshop.analytics.error
-import com.listshop.bff.data.bff.LegacyBFFError
 import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.BFFErrorType
+import com.listshop.bff.data.bff.LegacyBFFError
 import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ShoppingListTag
 import com.listshop.bff.services.TagService

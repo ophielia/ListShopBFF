@@ -32,7 +32,7 @@ class SignIn(
         } catch (exception: Exception) {
             analyticsHandle.error("Error while signing in - ${exception.message}")
             // user couldn't sign in - return error
-            return LegacyBFFResult.Failure(rawErrorFromException(exception)    )
+            return LegacyBFFResult.Failure(rawErrorFromException(exception))
         }
 
         // user successfully signed in

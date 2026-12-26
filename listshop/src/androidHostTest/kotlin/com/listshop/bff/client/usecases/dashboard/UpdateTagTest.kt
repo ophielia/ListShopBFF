@@ -100,7 +100,6 @@ class UpdateTagTest {
     }
 
 
-
     @Test
     fun `when updating a tag fails, a Failed request is returned`(): Unit = runBlocking {
         initializeContext()
@@ -219,6 +218,7 @@ class UpdateTagTest {
             ?.copy(userName = "george", userToken = "abcdefg", userLastSeen = Clock.System.now().toString())
         databaseTestHelper?.setUser(loggedInUser)
     }
+
     private fun setupLoggedOutUser() {
         val loggedOutUser = databaseTestHelper?.standardUser()
             ?.copy(userName = "george", userToken = null, userLastSeen = Clock.System.now().toString())

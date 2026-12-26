@@ -9,14 +9,14 @@ import com.listshop.bff.db.TagEntity
 
 class TagTree {
 
-    private val lookupDictionary : Map<String, TagTreeNode>
+    private val lookupDictionary: Map<String, TagTreeNode>
     private val BASE_GROUP_STRING = "0"
 
     constructor() {
         lookupDictionary = emptyMap()
     }
 
-    constructor(tagList: List<TagEntity>)  {
+    constructor(tagList: List<TagEntity>) {
         lookupDictionary = buildMap {
             // will fill in object based on passed list
             val baseTag = TagTreeDisplay(
@@ -41,7 +41,6 @@ class TagTree {
     }
 
 
-
     fun isFilled(): Boolean {
         return lookupDictionary.size > 0
     }
@@ -55,13 +54,14 @@ class TagTree {
     ): List<TagTreeDisplay> {
         val contentNode = lookupDictionary[id] ?: return emptyList()
 
-        var simpleList : MutableList<TagTreeDisplay> = when (nodeType) {
+        var simpleList: MutableList<TagTreeDisplay> = when (nodeType) {
             TagTreeNodeType.ALL -> {
-                var allDisplays : MutableList<TagTreeDisplay>  = mutableListOf<TagTreeDisplay>()
+                var allDisplays: MutableList<TagTreeDisplay> = mutableListOf<TagTreeDisplay>()
                 allDisplays.addAll(contentNode.descendantGroups(tagTypes, descendantType))
                 allDisplays.addAll(contentNode.descendantTags(tagTypes, descendantType))
                 allDisplays
             }
+
             TagTreeNodeType.GROUPS_ONLY -> contentNode.descendantGroups(tagTypes, descendantType)
             TagTreeNodeType.TAGS_ONLY -> contentNode.descendantTags(tagTypes, descendantType)
         }
@@ -72,8 +72,8 @@ class TagTree {
         // abbreviate
         if (abbreviatedTo != null && simpleList.isNotEmpty()) {
             val origSize = simpleList.size
-            val requestedSize = abbreviatedTo ?:origSize
-            val maxArray = minOf(requestedSize , origSize)
+            val requestedSize = abbreviatedTo ?: origSize
+            val maxArray = minOf(requestedSize, origSize)
 
             val itemList = simpleList.take(maxArray).toMutableList()
             if (requestedSize < simpleList.size) {
@@ -95,10 +95,6 @@ class TagTree {
             simpleList.sortWith(compareBy<TagTreeDisplay> { it.name })
         }
     }
-
-
-
-
 
 
 }

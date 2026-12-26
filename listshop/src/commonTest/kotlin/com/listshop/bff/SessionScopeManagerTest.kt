@@ -82,7 +82,8 @@ class SessionScopeManagerTest {
         val analytics = initDummyAnalytics(object : Analytics {
             override fun sendEvent(eventName: String, eventArgs: Map<String, Any>) = Unit
         })
-        val dashboard = DashboardUCP(users, mock<TagService>(), sync, sessions, backgroundScope ,mock<ListService>(), analytics)
+        val dashboard =
+            DashboardUCP(users, mock<TagService>(), sync, sessions, backgroundScope, mock<ListService>(), analytics)
         val previous = backgroundScope.launch { sessions.execute { awaitCancellation() } }
         runCurrent()
         assertTrue(previous.isActive)

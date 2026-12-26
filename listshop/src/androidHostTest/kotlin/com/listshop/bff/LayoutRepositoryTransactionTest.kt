@@ -37,10 +37,15 @@ class LayoutRepositoryTransactionTest {
 
     private fun assertStored(vararg ids: String) {
         val queries = database.db.layoutDefinitionQueries
-        assertEquals(ids.toList(), queries.selectAllLayoutEntities().executeAsList().map { it.externalId }.sortedBy { it })
+        assertEquals(
+            ids.toList(),
+            queries.selectAllLayoutEntities().executeAsList().map { it.externalId }.sortedBy { it })
         val categories = queries.selectAllLayoutCategoryEntities().executeAsList()
-        assertEquals(ids.map { "category-$it" to it }, categories.map { it.externalId to it.layoutExternalId }.sortedBy { it.first })
-        val mappings = driver.executeQuery(null,
+        assertEquals(
+            ids.map { "category-$it" to it },
+            categories.map { it.externalId to it.layoutExternalId }.sortedBy { it.first })
+        val mappings = driver.executeQuery(
+            null,
             "SELECT categoryExternalId, tagExternalId FROM LayoutCategoryMappingEntity ORDER BY categoryExternalId",
             { cursor ->
                 val rows = buildList {
@@ -63,11 +68,13 @@ class LayoutRepositoryTransactionTest {
     fun secondLayoutFailureRollsBackDeletesAndPartialInserts() = runTest {
         repository.saveLayoutLocally(layout("old"))
         // ABORT rejects just this statement. The repository must roll back the batch.
-        driver.execute(null, """
+        driver.execute(
+            null, """
             CREATE TRIGGER reject_second BEFORE INSERT ON LayoutEntity
             WHEN NEW.externalId = 'b'
             BEGIN SELECT RAISE(ABORT, 'second layout rejected'); END
-        """.trimIndent(), 0)
+        """.trimIndent(), 0
+        )
 
         val failure = assertFails {
             repository.replaceLayoutsLocally(listOf(layout("a"), layout("b")))

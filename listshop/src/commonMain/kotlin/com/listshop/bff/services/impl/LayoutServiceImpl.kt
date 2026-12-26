@@ -1,7 +1,5 @@
 package com.listshop.bff.services.impl
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.listshop.analytics.AppInfo
 import com.listshop.analytics.ListShopAnalytics
 import com.listshop.bff.data.remote.ApiTag
@@ -9,6 +7,8 @@ import com.listshop.bff.remote.LayoutApi
 import com.listshop.bff.repositories.LayoutRepository
 import com.listshop.bff.services.LayoutService
 import com.listshop.bff.services.SessionService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class LayoutServiceImpl internal constructor(
     private val layoutApi: LayoutApi,
@@ -26,12 +26,12 @@ class LayoutServiceImpl internal constructor(
     }
 
     override suspend fun updateLayoutInformationForTag(newTag: ApiTag) = withContext(Dispatchers.Default) {
-        if (newTag.externalId == null  ) {
+        if (newTag.externalId == null) {
             return@withContext
         }
 
         // get category for tag
-        val category = layoutApi.retrieveLayoutForTag(newTag.externalId )
+        val category = layoutApi.retrieveLayoutForTag(newTag.externalId)
         layoutRepo.saveCategoryMappingLocally(newTag, category)
     }
 
@@ -40,4 +40,3 @@ class LayoutServiceImpl internal constructor(
     }
 
 }
-

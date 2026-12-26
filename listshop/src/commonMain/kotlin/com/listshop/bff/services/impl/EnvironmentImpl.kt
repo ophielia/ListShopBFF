@@ -44,13 +44,29 @@ internal class EnvironmentImpl(
         }.invokeOnCompletion { events.cancel() }
     }
 
-    override fun networkAvailable() { events.trySend(Event.Available) }
-    override fun networkLost() { events.trySend(Event.Lost) }
-    override fun networkChanged() { events.trySend(Event.Changed) }
-    override fun enterForeground() { events.trySend(Event.Foreground) }
-    override fun enterBackground() { events.trySend(Event.Background) }
+    override fun networkAvailable() {
+        events.trySend(Event.Available)
+    }
 
-    fun reportUnreachable() { events.trySend(Event.Unreachable) }
+    override fun networkLost() {
+        events.trySend(Event.Lost)
+    }
+
+    override fun networkChanged() {
+        events.trySend(Event.Changed)
+    }
+
+    override fun enterForeground() {
+        events.trySend(Event.Foreground)
+    }
+
+    override fun enterBackground() {
+        events.trySend(Event.Background)
+    }
+
+    fun reportUnreachable() {
+        events.trySend(Event.Unreachable)
+    }
 
     suspend fun checkAtStartup(): Boolean {
         val result = CompletableDeferred<Boolean>()
@@ -66,13 +82,16 @@ internal class EnvironmentImpl(
                 startup = event.result
                 restart(0)
             }
+
             Event.Unreachable -> {
                 if (online() && foreground && networkAvailable != false) recordFailure()
             }
+
             Event.Lost -> {
                 networkAvailable = false
                 restart(0)
             }
+
             Event.Available, Event.Changed -> {
                 if (event == Event.Available && networkAvailable == true) return
                 val wasUnknown = networkAvailable == null
@@ -80,16 +99,19 @@ internal class EnvironmentImpl(
                 if (event == Event.Available && wasUnknown && (job != null || online())) return
                 restart(STABILITY_MS)
             }
+
             Event.Background -> {
                 foreground = false
                 cancelProbe()
                 finishStartup(false)
             }
+
             Event.Foreground -> {
                 if (foreground) return
                 foreground = true
                 restart(0)
             }
+
             is Event.Checked -> {
                 if (event.generation != generation) return
                 job = null

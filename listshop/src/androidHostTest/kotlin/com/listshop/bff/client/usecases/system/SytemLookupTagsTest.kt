@@ -106,7 +106,7 @@ class SytemLookupTagsTest {
 
 
         val apiEmbedded: ApiTagList = sampleProvider.fillSample<ApiTagList>("standardTags")
-        val apiTagList =  apiEmbedded.tagList
+        val apiTagList = apiEmbedded.tagList
         val tags = apiTagList.map { at -> Tag.create(at) }
 
         databaseTestHelper?.setTags(tags)

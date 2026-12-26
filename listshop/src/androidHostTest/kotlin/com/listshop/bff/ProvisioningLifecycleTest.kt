@@ -32,8 +32,10 @@ class ProvisioningLifecycleTest {
     )
     private var sdk = TestServiceLocator(analytics, info)
     private val db get() = sdk.testDBHelper
-    private val layout = ApiLayout("Default", "12", isDefault = true,
-        categories = listOf(ApiLayoutCategory("Produce", "10")))
+    private val layout = ApiLayout(
+        "Default", "12", isDefault = true,
+        categories = listOf(ApiLayoutCategory("Produce", "10"))
+    )
 
     @AfterTest
     fun tearDown() {

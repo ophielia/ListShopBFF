@@ -6,8 +6,9 @@ import com.listshop.analytics.AppInfo
 import com.listshop.analytics.initAnalytics
 
 //MM nfl add build info here
-fun startSDK(analytics: Analytics, context: Context,
-             appInfo : AppInfo
+fun startSDK(
+    analytics: Analytics, context: Context,
+    appInfo: AppInfo
 ): SDKHandle {
 
     val analyticsHandle = initAnalytics(analytics, true)

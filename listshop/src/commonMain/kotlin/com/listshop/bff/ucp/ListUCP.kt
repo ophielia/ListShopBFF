@@ -28,7 +28,7 @@ class ListUCP internal constructor(
             analyticsHandle = analyticsHandle,
             sessionService = sessionService
         )
-        return sessionScopeManager.execute {useCase.process()}
+        return sessionScopeManager.execute { useCase.process() }
     }
 
     @Throws(Exception::class)
@@ -40,7 +40,7 @@ class ListUCP internal constructor(
             shoppingListStore = shoppingListStore,
             analyticsHandle = analyticsHandle
         )
-        return sessionScopeManager.execute {useCase.process()}
+        return sessionScopeManager.execute { useCase.process() }
     }
 
     @Throws(Exception::class)

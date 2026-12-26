@@ -87,7 +87,7 @@ class NavigateToDishManagementTest {
         assertNotNull(result)
         assertTrue(result is LegacyBFFResult.Success<TransitionViewState>)
 
-       assertTrue(result is LegacyBFFResult<TransitionViewState>)
+        assertTrue(result is LegacyBFFResult<TransitionViewState>)
         assertTrue(result.value is TransitionViewState.DishManagementScreen)
         val list = (result.value as TransitionViewState.DishManagementScreen).dishes
         assertNotNull(list)
@@ -97,27 +97,29 @@ class NavigateToDishManagementTest {
     }
 
     @Test
-    fun `when i navigate to the dish management screen with a logged out user, i get an empty list`(): Unit = runBlocking {
-        // setup database / context
-        initializeContext()
+    fun `when i navigate to the dish management screen with a logged out user, i get an empty list`(): Unit =
+        runBlocking {
+            // setup database / context
+            initializeContext()
 
-        // configure api calls
-        val testDispatcher = TestDispatcherBuilder("system/navigateToDishManagement")
-            .withConfigFile("dishListConfig.json")
-            .build()
+            // configure api calls
+            val testDispatcher = TestDispatcherBuilder("system/navigateToDishManagement")
+                .withConfigFile("dishListConfig.json")
+                .build()
 
-        val connectionStatus = ConnectionStatus.Online
+            val connectionStatus = ConnectionStatus.Online
 
-        mockWebServer.dispatcher = testDispatcher
-        var result = useCaseProvider?.navigateToDishManagement(connectionStatus)
-        assertNotNull(result)
-        assertTrue(result is LegacyBFFResult.Success<*>)
+            mockWebServer.dispatcher = testDispatcher
+            var result = useCaseProvider?.navigateToDishManagement(connectionStatus)
+            assertNotNull(result)
+            assertTrue(result is LegacyBFFResult.Success<*>)
 
-        assertTrue(result is LegacyBFFResult<TransitionViewState>)
-        assertTrue(result.value is TransitionViewState.DishManagementScreen)
-        val list = (result.value as TransitionViewState.DishManagementScreen).dishes
-        assertNotNull(list)
-        assertEquals(0, list.dishes.size)    }
+            assertTrue(result is LegacyBFFResult<TransitionViewState>)
+            assertTrue(result.value is TransitionViewState.DishManagementScreen)
+            val list = (result.value as TransitionViewState.DishManagementScreen).dishes
+            assertNotNull(list)
+            assertEquals(0, list.dishes.size)
+        }
 
     @Test
     fun `when i navigate to the dish management screen when disconnected, i get an empty list`(): Unit = runBlocking {

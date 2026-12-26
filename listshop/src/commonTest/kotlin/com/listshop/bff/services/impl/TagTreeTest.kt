@@ -65,7 +65,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.GROUPS_ONLY,
             tagTypes = listOf(TagType.INGREDIENT),
             descendantType = TagTreeDescendantType.ALL
@@ -85,7 +85,7 @@ class TagTreeTest {
         val tagTree = TagTree(baseTagEntityList)
         val result = tagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.GROUPS_ONLY,
             tagTypes = listOf(TagType.INGREDIENT),
             descendantType = TagTreeDescendantType.DIRECT
@@ -99,7 +99,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.GROUPS_ONLY,
             tagTypes = listOf(TagType.INGREDIENT),
             descendantType = TagTreeDescendantType.DIRECT
@@ -117,7 +117,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.GROUPS_ONLY,
             descendantType = TagTreeDescendantType.ALL
         )
@@ -134,7 +134,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.GROUPS_ONLY,
             descendantType = TagTreeDescendantType.DIRECT
         )
@@ -153,7 +153,7 @@ class TagTreeTest {
         val tagTree = TagTree(baseTagEntityList)
         val result = tagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.TAGS_ONLY,
             tagTypes = listOf(TagType.INGREDIENT),
             descendantType = TagTreeDescendantType.ALL
@@ -167,7 +167,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.TAGS_ONLY,
             tagTypes = listOf(TagType.INGREDIENT),
             descendantType = TagTreeDescendantType.ALL
@@ -187,7 +187,7 @@ class TagTreeTest {
         val tagTree = TagTree(baseTagEntityList)
         val result = tagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.TAGS_ONLY,
             tagTypes = listOf(TagType.INGREDIENT),
             descendantType = TagTreeDescendantType.DIRECT
@@ -200,7 +200,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.TAGS_ONLY,
             tagTypes = listOf(TagType.INGREDIENT),
             descendantType = TagTreeDescendantType.DIRECT
@@ -218,7 +218,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.TAGS_ONLY,
             descendantType = TagTreeDescendantType.ALL
         )
@@ -235,7 +235,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.TAGS_ONLY,
             descendantType = TagTreeDescendantType.DIRECT
         )
@@ -254,7 +254,7 @@ class TagTreeTest {
         val tagTree = TagTree(baseTagEntityList)
         val result = tagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.ALL,
             tagTypes = listOf(TagType.INGREDIENT),
             descendantType = TagTreeDescendantType.ALL
@@ -263,13 +263,13 @@ class TagTreeTest {
 
         assertNotNull(result, "Result list should not be null")
         assertEquals(11, result.size)
-        assertEquals(5,result.count { it.isGroup })
-        assertEquals(6,result.count { !it.isGroup })
+        assertEquals(5, result.count { it.isGroup })
+        assertEquals(6, result.count { !it.isGroup })
 
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.ALL,
             tagTypes = listOf(TagType.INGREDIENT),
             descendantType = TagTreeDescendantType.ALL
@@ -278,8 +278,8 @@ class TagTreeTest {
 
         assertNotNull(fullResult, "Result list should not be null")
         assertEquals(11, fullResult.size)
-        assertEquals(5,result.count { it.isGroup })
-        assertEquals(6,result.count { !it.isGroup })
+        assertEquals(5, result.count { it.isGroup })
+        assertEquals(6, result.count { !it.isGroup })
 
     }
 
@@ -290,7 +290,7 @@ class TagTreeTest {
         val tagTree = TagTree(baseTagEntityList)
         val result = tagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.ALL,
             tagTypes = listOf(TagType.INGREDIENT),
             descendantType = TagTreeDescendantType.DIRECT
@@ -299,12 +299,12 @@ class TagTreeTest {
 
         assertNotNull(result, "Result list should not be null")
         assertEquals(3, result.size)
-        assertEquals(3,result.count { it.isGroup })
+        assertEquals(3, result.count { it.isGroup })
 
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.ALL,
             tagTypes = listOf(TagType.INGREDIENT),
             descendantType = TagTreeDescendantType.DIRECT
@@ -313,7 +313,7 @@ class TagTreeTest {
 
         assertNotNull(fullResult, "Result list should not be null")
         assertEquals(3, fullResult.size)
-        assertEquals(3,result.count { it.isGroup })
+        assertEquals(3, result.count { it.isGroup })
 
     }
 
@@ -322,7 +322,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.ALL,
             descendantType = TagTreeDescendantType.ALL
         )
@@ -330,8 +330,8 @@ class TagTreeTest {
 
         assertNotNull(fullResult, "Result list should not be null")
         assertEquals(25, fullResult.size)
-        assertEquals(9,fullResult.count { it.isGroup })
-        assertEquals(16,fullResult.count { !it.isGroup })
+        assertEquals(9, fullResult.count { it.isGroup })
+        assertEquals(16, fullResult.count { !it.isGroup })
 
     }
 
@@ -340,7 +340,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "0",
-            
+
             nodeType = TagTreeNodeType.ALL,
             descendantType = TagTreeDescendantType.DIRECT
         )
@@ -358,7 +358,7 @@ class TagTreeTest {
         val tagTree = TagTree(baseTagEntityList)
         val result = tagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.GROUPS_ONLY,
             tagTypes = listOf(TagType.TAG_TYPE),
             descendantType = TagTreeDescendantType.ALL
@@ -372,7 +372,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.GROUPS_ONLY,
             tagTypes = listOf(TagType.TAG_TYPE),
             descendantType = TagTreeDescendantType.ALL
@@ -392,7 +392,7 @@ class TagTreeTest {
         val tagTree = TagTree(baseTagEntityList)
         val result = tagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.GROUPS_ONLY,
             tagTypes = listOf(TagType.TAG_TYPE),
             descendantType = TagTreeDescendantType.DIRECT
@@ -406,7 +406,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.GROUPS_ONLY,
             tagTypes = listOf(TagType.TAG_TYPE),
             descendantType = TagTreeDescendantType.DIRECT
@@ -424,7 +424,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.GROUPS_ONLY,
             descendantType = TagTreeDescendantType.ALL
         )
@@ -441,7 +441,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.GROUPS_ONLY,
             descendantType = TagTreeDescendantType.DIRECT
         )
@@ -460,7 +460,7 @@ class TagTreeTest {
         val tagTree = TagTree(baseTagEntityList)
         val result = tagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.TAGS_ONLY,
             tagTypes = listOf(TagType.TAG_TYPE),
             descendantType = TagTreeDescendantType.ALL
@@ -474,7 +474,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.TAGS_ONLY,
             tagTypes = listOf(TagType.TAG_TYPE),
             descendantType = TagTreeDescendantType.ALL
@@ -494,7 +494,7 @@ class TagTreeTest {
         val tagTree = TagTree(baseTagEntityList)
         val result = tagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.TAGS_ONLY,
             tagTypes = listOf(TagType.TAG_TYPE),
             descendantType = TagTreeDescendantType.DIRECT
@@ -507,7 +507,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.TAGS_ONLY,
             tagTypes = listOf(TagType.TAG_TYPE),
             descendantType = TagTreeDescendantType.DIRECT
@@ -524,7 +524,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.TAGS_ONLY,
             descendantType = TagTreeDescendantType.ALL
         )
@@ -541,7 +541,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.TAGS_ONLY,
             descendantType = TagTreeDescendantType.DIRECT
         )
@@ -560,7 +560,7 @@ class TagTreeTest {
         val tagTree = TagTree(baseTagEntityList)
         val result = tagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.ALL,
             tagTypes = listOf(TagType.TAG_TYPE),
             descendantType = TagTreeDescendantType.ALL
@@ -569,13 +569,13 @@ class TagTreeTest {
 
         assertNotNull(result, "Result list should not be null")
         assertEquals(4, result.size)
-        assertEquals(1,result.count { it.isGroup })
-        assertEquals(3,result.count { !it.isGroup })
+        assertEquals(1, result.count { it.isGroup })
+        assertEquals(3, result.count { !it.isGroup })
 
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.ALL,
             tagTypes = listOf(TagType.TAG_TYPE),
             descendantType = TagTreeDescendantType.ALL
@@ -584,8 +584,8 @@ class TagTreeTest {
 
         assertNotNull(fullResult, "Result list should not be null")
         assertEquals(4, fullResult.size)
-        assertEquals(1,fullResult.count { it.isGroup })
-        assertEquals(3,fullResult.count { !it.isGroup })
+        assertEquals(1, fullResult.count { it.isGroup })
+        assertEquals(3, fullResult.count { !it.isGroup })
 
     }
 
@@ -596,7 +596,7 @@ class TagTreeTest {
         val tagTree = TagTree(baseTagEntityList)
         val result = tagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.ALL,
             tagTypes = listOf(TagType.TAG_TYPE),
             descendantType = TagTreeDescendantType.DIRECT
@@ -605,12 +605,12 @@ class TagTreeTest {
 
         assertNotNull(result, "Result list should not be null")
         assertEquals(1, result.size)
-        assertEquals(1,result.count { it.isGroup })
+        assertEquals(1, result.count { it.isGroup })
 
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.ALL,
             tagTypes = listOf(TagType.TAG_TYPE),
             descendantType = TagTreeDescendantType.DIRECT
@@ -619,7 +619,7 @@ class TagTreeTest {
 
         assertNotNull(fullResult, "Result list should not be null")
         assertEquals(1, fullResult.size)
-        assertEquals(1,fullResult.count { it.isGroup })
+        assertEquals(1, fullResult.count { it.isGroup })
 
     }
 
@@ -628,7 +628,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.ALL,
             descendantType = TagTreeDescendantType.ALL
         )
@@ -636,8 +636,8 @@ class TagTreeTest {
 
         assertNotNull(fullResult, "Result list should not be null")
         assertEquals(4, fullResult.size)
-        assertEquals(1,fullResult.count { it.isGroup })
-        assertEquals(3,fullResult.count { !it.isGroup })
+        assertEquals(1, fullResult.count { it.isGroup })
+        assertEquals(3, fullResult.count { !it.isGroup })
 
     }
 
@@ -646,7 +646,7 @@ class TagTreeTest {
         val fullTagTree = TagTree(buildListAllTags())
         val fullResult = fullTagTree.contentList(
             "1300",
-            
+
             nodeType = TagTreeNodeType.ALL,
             descendantType = TagTreeDescendantType.DIRECT
         )
@@ -656,8 +656,6 @@ class TagTreeTest {
         assertEquals(1, fullResult.size)
         assertTrue(fullResult.all { it.isGroup })
     }
-
-
 
 
 // done - next up - repeat the core tests for all (instead of groups or tags)

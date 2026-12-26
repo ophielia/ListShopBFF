@@ -17,19 +17,28 @@ class CapabilityStateStoreTest {
         val capabilities = CapabilitiesImpl(derived.state)
         val initial = capabilities.state.value
         assertEquals(
-            CapabilityStateImpl(AuthenticationState.Authenticated, ConnectivityState.Unknown, SynchronizationState.Idle),
+            CapabilityStateImpl(
+                AuthenticationState.Authenticated,
+                ConnectivityState.Unknown,
+                SynchronizationState.Idle
+            ),
             initial
         )
         runCurrent()
 
         store.updateAuthenticationState(AuthenticationState.LoggedOut)
         runCurrent()
-        assertEquals(AuthenticationState.LoggedOut, (capabilities.state.value as CapabilityStateImpl).authenticationState)
+        assertEquals(
+            AuthenticationState.LoggedOut,
+            (capabilities.state.value as CapabilityStateImpl).authenticationState
+        )
 
-        store.publish(store.currentApplicationState.value.copy(
-            connectivity = ConnectivityState.Online,
-            synchronization = SynchronizationState.Pending
-        ))
+        store.publish(
+            store.currentApplicationState.value.copy(
+                connectivity = ConnectivityState.Online,
+                synchronization = SynchronizationState.Pending
+            )
+        )
         runCurrent()
         val latest = capabilities.state.value
         assertEquals(

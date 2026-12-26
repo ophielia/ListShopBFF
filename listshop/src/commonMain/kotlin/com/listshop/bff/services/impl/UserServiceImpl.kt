@@ -1,15 +1,12 @@
 package com.listshop.bff.services.impl
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.listshop.analytics.AnalyticsHandle
-import com.listshop.bff.SessionScopeManager
 import com.listshop.bff.data.model.TokenType
-import com.listshop.bff.data.remote.PostGenericPayload
 import com.listshop.bff.data.remote.ApiDeviceInfo
 import com.listshop.bff.data.remote.ApiProperty
 import com.listshop.bff.data.remote.ApiUserProperties
 import com.listshop.bff.data.remote.PostChangePassword
+import com.listshop.bff.data.remote.PostGenericPayload
 import com.listshop.bff.data.remote.PostTokenRequest
 import com.listshop.bff.data.remote.PostUser
 import com.listshop.bff.data.remote.PostUserSignin
@@ -22,6 +19,8 @@ import com.listshop.bff.services.SessionService
 import com.listshop.bff.services.TagService
 import com.listshop.bff.services.UserService
 import io.ktor.utils.io.core.toByteArray
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.math.min
@@ -108,7 +107,7 @@ class UserServiceImpl internal constructor(
         sessionService.setUserProperty(property, saveValue)
 
         // update remotely and refresh
-        val apiProperty =  ApiProperty(property, value)
+        val apiProperty = ApiProperty(property, value)
         val userProperties = ApiUserProperties(listOf(apiProperty))
         remoteApi.updateUserProperty(userProperties)
         refreshUserProperties()
@@ -116,12 +115,12 @@ class UserServiceImpl internal constructor(
 
     override suspend fun requestPasswordReset(userName: String) = withContext(Dispatchers.Default) {
         val safeUserName = userName.substring(0, min(255, userName.length))
-        if ( safeUserName.isBlank()) {
+        if (safeUserName.isBlank()) {
             throw BadParameterException(message = "user name is blank")
         }
 
         // update remotely and refresh
-        val tokenRequest = PostTokenRequest( safeUserName, TokenType.PASSWORD_RESET.display)
+        val tokenRequest = PostTokenRequest(safeUserName, TokenType.PASSWORD_RESET.display)
         remoteApi.requestPasswordReset(tokenRequest)
 
     }
@@ -137,18 +136,19 @@ class UserServiceImpl internal constructor(
     }
 
     @OptIn(ExperimentalEncodingApi::class)
-    override suspend fun changePassword(originalPassword: String, newPassword: String) = withContext(Dispatchers.Default) {
-        val safeOriginalPassword = originalPassword.substring(0, min(255, originalPassword.length))
-        val safeNewPassword = newPassword.substring(0, min(255, newPassword.length))
+    override suspend fun changePassword(originalPassword: String, newPassword: String) =
+        withContext(Dispatchers.Default) {
+            val safeOriginalPassword = originalPassword.substring(0, min(255, originalPassword.length))
+            val safeNewPassword = newPassword.substring(0, min(255, newPassword.length))
 
-        if (safeNewPassword.isEmpty() || safeOriginalPassword.isEmpty()) {
-            throw BadParameterException("new or old password not entered")
+            if (safeNewPassword.isEmpty() || safeOriginalPassword.isEmpty()) {
+                throw BadParameterException("new or old password not entered")
+            }
+            val encodedOriginal: String = Base64.Default.encode(safeOriginalPassword.toByteArray())
+            val encodedNew: String = Base64.Default.encode(safeNewPassword.toByteArray())
+            val payload = PostChangePassword(encodedOriginal, encodedNew)
+            remoteApi.changePassword(payload)
         }
-        val encodedOriginal: String = Base64.Default.encode(safeOriginalPassword.toByteArray())
-        val encodedNew: String = Base64.Default.encode(safeNewPassword.toByteArray())
-        val payload = PostChangePassword(encodedOriginal, encodedNew)
-        remoteApi.changePassword(payload)
-    }
 
     private suspend fun logoutOnServer() {
         // logout on the server
@@ -193,10 +193,10 @@ class UserServiceImpl internal constructor(
     }
 
     private suspend fun refreshUserProperties() {
-        val serverProperties  = remoteApi.retrieveUserProperties()
+        val serverProperties = remoteApi.retrieveUserProperties()
         val propertyMap = serverProperties.userProperties
-            .filter{it.key != null && it.value != null}
-            .map{it.key!! to it.value!!}
+            .filter { it.key != null && it.value != null }
+            .map { it.key!! to it.value!! }
             .toMap()
         sessionService.setUserProperties(propertyMap)
     }

@@ -1,7 +1,5 @@
 package com.listshop.bff.services.impl
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.listshop.analytics.ListShopAnalytics
 import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.data.model.ShoppingList
@@ -14,6 +12,8 @@ import com.listshop.bff.repositories.ListRepository
 import com.listshop.bff.services.ListService
 import com.listshop.bff.services.SessionService
 import io.ktor.utils.io.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class ListServiceImpl internal constructor(
     private val remoteApi: ShoppingListApi,
@@ -30,7 +30,7 @@ class ListServiceImpl internal constructor(
         // retrieve api list as bff model
         val shoppingList: ShoppingList = remoteApi.retrieveMostRecentList()
         // save server list id in session
-        sessionService.setCurrentListId(shoppingList.externalId )
+        sessionService.setCurrentListId(shoppingList.externalId)
         // deal with legends (later....)
         saveLocallyAndReturnList(shoppingList)
     }
@@ -45,7 +45,7 @@ class ListServiceImpl internal constructor(
             // swallowing this exception for now
             listShopAnalytics.error("CancellationException while retrieving server list - ${e.message}")
             throw e
-        }  catch (e: Exception) {
+        } catch (e: Exception) {
             // swallowing this exception for now
             listShopAnalytics.error("Error while retrieving server list - ${e.message}")
         }
@@ -70,20 +70,22 @@ class ListServiceImpl internal constructor(
         remoteApi.deleteList(listIdToDelete)
     }
 
-    override suspend fun updateListProperties(listId: String, listName: String, starterList: Boolean?) = withContext(Dispatchers.Default) {
-        val payload = PostListProperties(listId, listName, starterList)
-        remoteApi.updateList(listId, payload)
-        // if this is the current list, we should reload the current list to take changes into account
-        if (listId.equals(sessionService.currentListSession().serverListId)) {
-            doRetrieveCurrentList()
+    override suspend fun updateListProperties(listId: String, listName: String, starterList: Boolean?) =
+        withContext(Dispatchers.Default) {
+            val payload = PostListProperties(listId, listName, starterList)
+            remoteApi.updateList(listId, payload)
+            // if this is the current list, we should reload the current list to take changes into account
+            if (listId.equals(sessionService.currentListSession().serverListId)) {
+                doRetrieveCurrentList()
+            }
         }
-    }
 
-    override suspend fun checkOffItemLocally(listId: String?, itemId: String?, tagId: String, checkedOff: Boolean) = withContext(Dispatchers.Default) {
-        // validate local list id
-        validateLocalListId(listId)
-        listRepo.checkOffItemLocally(itemId, tagId, checkedOff)
-    }
+    override suspend fun checkOffItemLocally(listId: String?, itemId: String?, tagId: String, checkedOff: Boolean) =
+        withContext(Dispatchers.Default) {
+            // validate local list id
+            validateLocalListId(listId)
+            listRepo.checkOffItemLocally(itemId, tagId, checkedOff)
+        }
 
     private suspend fun validateLocalListId(listId: String?) {
         // ensure that the listId matches the list saved in the database
@@ -94,9 +96,10 @@ class ListServiceImpl internal constructor(
         }
     }
 
-    override suspend fun checkOffItemOnServer(listId: String, itemId: String, tagId: String, checkedOff: Boolean) = withContext(Dispatchers.Default) {
-        remoteApi.crossOffListItem(listId, itemId, checkedOff)
-    }
+    override suspend fun checkOffItemOnServer(listId: String, itemId: String, tagId: String, checkedOff: Boolean) =
+        withContext(Dispatchers.Default) {
+            remoteApi.crossOffListItem(listId, itemId, checkedOff)
+        }
 
     override suspend fun retrieveLocalList(): ShoppingList? = withContext(Dispatchers.Default) {
         listRepo.retrieveLocalList()
@@ -144,6 +147,7 @@ class ListServiceImpl internal constructor(
         // pull local list
         listRepo.deleteLocalList()
     }
+
     override suspend fun clearPublishedList() = withContext(Dispatchers.Default) {
         shoppingListStore.publish(null)
     }
@@ -157,7 +161,7 @@ class ListServiceImpl internal constructor(
         if (shoppingList.externalId != currentListId)
             return null
         // save server list id in session
-        sessionService.setCurrentListId(shoppingList.externalId )
+        sessionService.setCurrentListId(shoppingList.externalId)
         // deal with legends (later....)
         return saveLocallyAndReturnList(shoppingList)
     }
@@ -168,7 +172,7 @@ class ListServiceImpl internal constructor(
         if (shoppingList.externalId != listId)
             return null
         // save server list id in session
-        sessionService.setCurrentListId(shoppingList.externalId )
+        sessionService.setCurrentListId(shoppingList.externalId)
         // deal with legends (later....)
         return saveLocallyAndReturnList(shoppingList)
     }
@@ -185,4 +189,3 @@ class ListServiceImpl internal constructor(
 
 
 }
-

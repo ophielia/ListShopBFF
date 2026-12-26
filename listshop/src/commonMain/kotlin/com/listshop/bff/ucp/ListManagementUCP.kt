@@ -45,7 +45,7 @@ class ListManagementUCP internal constructor(
             connectionStatus = connectionStatus,
             listId = listId,
             listService = listService,
-            sessionService = sessionService ,
+            sessionService = sessionService,
             analyticsHandle = analyticsHandle
         )
         return useCase.process()

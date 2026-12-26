@@ -7,7 +7,7 @@ internal data class CapabilityStateImpl(
     val authenticationState: AuthenticationState,
     val connectivityState: ConnectivityState,
     val synchronizationState: SynchronizationState
-): CapabilityState {
+) : CapabilityState {
     override fun permissionFor(capability: Capability): Permission {
         TODO("Not yet implemented")
     }

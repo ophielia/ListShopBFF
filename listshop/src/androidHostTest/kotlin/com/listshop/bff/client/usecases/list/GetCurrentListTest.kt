@@ -141,7 +141,7 @@ class GetCurrentListTest {
         var result = useCaseProvider?.getCurrentList(connectionStatus)
         assertNotNull(result)
         assertFalse(result is LegacyBFFResult.Success<ShoppingList>)
-        assertTrue( result is LegacyBFFResult.Failure)
+        assertTrue(result is LegacyBFFResult.Failure)
 
         assertEquals(BFFErrorType.API, result.error.type)
         assertEquals(BFFErrorSubtype.BAD_REQUEST, result.error.subType)

@@ -1,7 +1,5 @@
 package com.listshop.bff.services.impl
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.listshop.analytics.AppInfo
 import com.listshop.analytics.ListShopAnalytics
 import com.listshop.bff.data.model.ShoppingListTag
@@ -19,6 +17,8 @@ import com.listshop.bff.services.LayoutService
 import com.listshop.bff.services.SessionService
 import com.listshop.bff.services.TagService
 import com.listshop.bff.services.TagTree
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class TagServiceImpl internal constructor(
 
@@ -50,16 +50,20 @@ class TagServiceImpl internal constructor(
         tagTree
     }
 
-    override suspend fun createTag(tagName: String,
-                                   parentId: String,
-                                   tagType: String): ShoppingListTag = withContext(Dispatchers.Default) {
+    override suspend fun createTag(
+        tagName: String,
+        parentId: String,
+        tagType: String
+    ): ShoppingListTag = withContext(Dispatchers.Default) {
         // if user isn't logged in, stop everything right here
         checkUserLoggedIn()
 
         // create payload from parameters
-        val postApiTag = PostApiTag(name=tagName,
+        val postApiTag = PostApiTag(
+            name = tagName,
             parentId = parentId,
-            tagType = tagType)
+            tagType = tagType
+        )
         // call api
         val newTagId = tagApi.createTag(postApiTag)
 
@@ -74,19 +78,19 @@ class TagServiceImpl internal constructor(
         ShoppingListTag.create(newTag, true)
     }
 
-    override suspend fun updateTag(tagId: String, tagName: String) : ShoppingListTag = withContext(Dispatchers.Default) {
+    override suspend fun updateTag(tagId: String, tagName: String): ShoppingListTag = withContext(Dispatchers.Default) {
         // if user isn't logged in, stop everything right here
         checkUserLoggedIn()
         // get parent id
         val originalTag = getOriginalTagFromLocal(tagId)
         val parentId = originalTag.parentId ?: ""
         if (parentId.isEmpty()) {
-           throw InternalDataException("Parent id not found for tag $tagId")
+            throw InternalDataException("Parent id not found for tag $tagId")
         }
         // create payload from parameters
         val putApiTag = PutApiTag(name = tagName)
         // call api
-        tagApi.updateTag(tagId,putApiTag)
+        tagApi.updateTag(tagId, putApiTag)
 
         // retrieve tag
         val updatedTag = tagApi.retrieveTag(tagId)
@@ -106,7 +110,7 @@ class TagServiceImpl internal constructor(
     }
 
     override suspend fun isProvisioned(): Boolean = withContext(Dispatchers.Default) {
-         tagRepo.isProvisioned()
+        tagRepo.isProvisioned()
     }
 
     override suspend fun searchTags(
@@ -119,7 +123,7 @@ class TagServiceImpl internal constructor(
         tagEntities.map { Tag.create(it) }
     }
 
-    private suspend fun getOriginalTagFromLocal(tagId: String) : TagEntity {
+    private suspend fun getOriginalTagFromLocal(tagId: String): TagEntity {
         try {
             return tagRepo.retrieveTagLocally(tagId)
         } catch (e: Exception) {

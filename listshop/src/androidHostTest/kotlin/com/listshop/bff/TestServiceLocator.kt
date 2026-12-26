@@ -3,7 +3,6 @@ package com.listshop.bff
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.listshop.analytics.AnalyticsHandle
-import com.listshop.analytics.AppAnalytics
 import com.listshop.analytics.AppInfo
 import com.listshop.bff.client.MySettingsImpl
 import com.listshop.bff.db.ListshopDb
@@ -19,22 +18,22 @@ import io.ktor.client.engine.okhttp.OkHttp
 import java.nio.file.Files
 
 internal fun tagUCPStartup(analyticsHandle: AnalyticsHandle, appInfo: AppInfo): TagUCP {
-    val locator = TestServiceLocator( analyticsHandle, appInfo)
+    val locator = TestServiceLocator(analyticsHandle, appInfo)
     return locator.tagUCP
 }
 
 internal fun listUCPStartup(analyticsHandle: AnalyticsHandle, appInfo: AppInfo): ListUCP {
-    val locator = TestServiceLocator( analyticsHandle, appInfo)
+    val locator = TestServiceLocator(analyticsHandle, appInfo)
     return locator.listUCP
 }
 
 internal fun listManagementUCPStartup(analyticsHandle: AnalyticsHandle, appInfo: AppInfo): ListManagementUCP {
-    val locator = TestServiceLocator( analyticsHandle, appInfo)
+    val locator = TestServiceLocator(analyticsHandle, appInfo)
     return locator.listManagementUCP
 }
 
 internal fun onboardingUCPStartup(analyticsHandle: AnalyticsHandle, appInfo: AppInfo): OnboardingUCP {
-    val locator = TestServiceLocator( analyticsHandle, appInfo)
+    val locator = TestServiceLocator(analyticsHandle, appInfo)
     return locator.onboardingUCP
 }
 
@@ -42,13 +41,15 @@ internal fun dashboardUCPStartup(
     analyticsHandle: AnalyticsHandle,
     appInfo: AppInfo
 ): DashboardUCP {
-    val locator = TestServiceLocator( analyticsHandle, appInfo)
+    val locator = TestServiceLocator(analyticsHandle, appInfo)
     return locator.dashboardUCP
 }
+
 internal fun sessionServiceStartup(analyticsHandle: AnalyticsHandle, appInfo: AppInfo): SessionService {
-    val locator = TestServiceLocator( analyticsHandle, appInfo)
+    val locator = TestServiceLocator(analyticsHandle, appInfo)
     return locator.sessionService
 }
+
 internal class TestServiceLocator(
     analyticsHandle: AnalyticsHandle,
     appInfo: AppInfo,

@@ -1,12 +1,11 @@
 package com.listshop.bffpoc
 
 import com.listshop.analytics.AppAnalytics
-import com.listshop.bff.services.Application
-import com.listshop.bff.services.Environment
 import com.listshop.bff.ListShopBFF
-import com.listshop.bff.services.Observables
-import com.listshop.bff.data.state.ConnectionStatus
+import com.listshop.bff.services.Application
 import com.listshop.bff.services.Capabilities
+import com.listshop.bff.services.Environment
+import com.listshop.bff.services.Observables
 import com.listshop.bff.services.SessionService
 import com.listshop.bff.services.Synchronization
 import com.listshop.bff.ucp.DashboardUCP

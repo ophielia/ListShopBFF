@@ -124,7 +124,7 @@ class GetAllListsTest {
         val crossedOffList = resultMap?.get("50944")
         assertEquals(5, crossedOffList?.checkedOffCount)
         val noCrossedOffList = resultMap?.get("51222")
-        assertEquals(0,noCrossedOffList?.checkedOffCount)
+        assertEquals(0, noCrossedOffList?.checkedOffCount)
 
     }
 

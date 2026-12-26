@@ -3,14 +3,14 @@ package com.listshop.bff
 import com.listshop.analytics.Analytics
 import com.listshop.analytics.initDummyAnalytics
 import com.listshop.bff.data.model.ShoppingList
-import com.listshop.bff.data.state.ConnectionStatus
-import com.listshop.bff.usecases.dashboard.Logout
 import com.listshop.bff.data.session.UserSession
+import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.data.state.UserSessionState
 import com.listshop.bff.exceptions.NonProvisionedException
 import com.listshop.bff.services.*
 import com.listshop.bff.services.impl.ApplicationImpl
 import com.listshop.bff.services.impl.EnvironmentImpl
+import com.listshop.bff.usecases.dashboard.Logout
 import dev.mokkery.answering.calls
 import dev.mokkery.everySuspend
 import dev.mokkery.mock
@@ -74,9 +74,21 @@ class ApplicationImplTest {
             }
         }
         // Keep session jobs on the test scheduler and dispose them at test teardown.
-        val owner = if (scope === this) CoroutineScope(coroutineContext + SupervisorJob(backgroundScope.coroutineContext.job)) else scope
+        val owner =
+            if (scope === this) CoroutineScope(coroutineContext + SupervisorJob(backgroundScope.coroutineContext.job)) else scope
         sessions = SessionScopeManager(owner)
-        return ApplicationImpl(store, trees, published, owner, session, sessions, syncService, tags, listService, environment)
+        return ApplicationImpl(
+            store,
+            trees,
+            published,
+            owner,
+            session,
+            sessions,
+            syncService,
+            tags,
+            listService,
+            environment
+        )
     }
 
     @Test
@@ -138,7 +150,10 @@ class ApplicationImplTest {
         runCurrent()
         assertEquals(5_000L, currentTime)
         assertEquals(ConnectivityState.Offline(OfflineReason.ServerUnreachable), app.state.value.connectivity)
-        assertEquals(InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable), app.state.value.initialization)
+        assertEquals(
+            InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable),
+            app.state.value.initialization
+        )
 
         provisioned = true
         app.initialize()
@@ -194,7 +209,6 @@ class ApplicationImplTest {
     }
 
 
-
     @Test
     fun waitsForTreeAndIgnoresDuplicateCalls() = runTest {
         val app = application(this)
@@ -225,7 +239,10 @@ class ApplicationImplTest {
         app.initialize()
         runCurrent()
 
-        assertEquals(InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable), app.state.value.initialization)
+        assertEquals(
+            InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable),
+            app.state.value.initialization
+        )
         assertEquals(0, attempts)
         assertFalse(listLoaded)
         assertNull(trees.currentTagTree.value)
@@ -246,7 +263,10 @@ class ApplicationImplTest {
         app.initialize()
         runCurrent()
 
-        assertEquals(InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable), app.state.value.initialization)
+        assertEquals(
+            InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable),
+            app.state.value.initialization
+        )
         assertEquals(0, attempts)
         assertNull(trees.currentTagTree.value)
         assertNull(published.currentShoppingList.value)
@@ -270,7 +290,10 @@ class ApplicationImplTest {
         provisioned = false
         app.initialize()
         advanceUntilIdle()
-        assertEquals(InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable), app.state.value.initialization)
+        assertEquals(
+            InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable),
+            app.state.value.initialization
+        )
         assertFalse(listLoaded)
         provisioned = true
         app.initialize()
@@ -286,7 +309,10 @@ class ApplicationImplTest {
         gate.complete(Unit)
         app.initialize()
         advanceUntilIdle()
-        assertEquals(InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable), app.state.value.initialization)
+        assertEquals(
+            InitializationState.Failed(InitializationFailure.ReferenceDataUnavailable),
+            app.state.value.initialization
+        )
         assertNull(trees.currentTagTree.value)
 
         provisioned = true

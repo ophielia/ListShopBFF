@@ -4,7 +4,6 @@ package com.listshop.bff.services.impl
 import com.listshop.analytics.AppInfo
 import com.listshop.analytics.ClientType
 import com.listshop.bff.data.model.TagType
-import com.listshop.bff.data.remote.ApiTag
 import com.listshop.bff.remote.TagApi
 import com.listshop.bff.repositories.TagRepository
 import com.listshop.bff.services.LayoutService
@@ -12,9 +11,6 @@ import com.listshop.bff.services.SessionService
 import com.listshop.bff.services.TestUtils
 import dev.mokkery.answering.calls
 import dev.mokkery.everySuspend
-import dev.mokkery.matcher.capture.Capture
-import dev.mokkery.matcher.capture.capture
-import dev.mokkery.matcher.capture.get
 import dev.mokkery.mock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest

@@ -167,7 +167,7 @@ class LogoutTest {
 
     private fun saveLocalTags() {
         val apiEmbedded: ApiTagList = sampleProvider.fillSample<ApiTagList>("standardTags")
-        val apiTagList =  apiEmbedded.tagList
+        val apiTagList = apiEmbedded.tagList
         val tags = apiTagList.map { at -> Tag.create(at) }
 
         databaseTestHelper?.setTags(tags)
@@ -178,6 +178,7 @@ class LogoutTest {
         val layout: ApiLayout = sampleProvider.fillSample<ApiLayout>("standardLayout")
         databaseTestHelper?.setLayout(layout)
     }
+
     @AfterTest
     fun shutDown() {
         mockWebServer.shutdown()

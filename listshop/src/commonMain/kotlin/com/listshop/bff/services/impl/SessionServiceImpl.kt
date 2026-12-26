@@ -199,7 +199,6 @@ class SessionServiceImpl internal constructor(
     }
 
 
-
     private suspend fun clearUserProperties() {
         sessionRepo.deleteAllUserProperties()
     }

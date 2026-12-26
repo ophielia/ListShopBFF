@@ -5,7 +5,7 @@ import com.listshop.analytics.AppInfo
 import com.listshop.analytics.initAnalytics
 import com.listshop.bff.getProviders
 
-fun startSDK(analytics: Analytics, appInfo : AppInfo): SDKHandle {
+fun startSDK(analytics: Analytics, appInfo: AppInfo): SDKHandle {
     val analyticsHandle = initAnalytics(analytics, false)
     val providerCollection = getProviders(analyticsHandle, appInfo)
     return SDKHandle(

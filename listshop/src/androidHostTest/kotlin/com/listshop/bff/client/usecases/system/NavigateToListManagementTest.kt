@@ -87,7 +87,7 @@ class NavigateToListManagementTest {
         assertNotNull(result)
         assertTrue(result is LegacyBFFResult.Success<*>)
 
-       assertTrue(result is LegacyBFFResult<TransitionViewState>)
+        assertTrue(result is LegacyBFFResult<TransitionViewState>)
         assertTrue(result.value is TransitionViewState.ListManagementScreen)
         val lists = (result.value as TransitionViewState.ListManagementScreen).shoppingLists
         assertNotNull(lists)
@@ -97,30 +97,31 @@ class NavigateToListManagementTest {
     }
 
     @Test
-    fun `when i navigate to the list management screen with a logged out user, i get an empty list`(): Unit = runBlocking {
-        // setup database / context
-        initializeContext()
+    fun `when i navigate to the list management screen with a logged out user, i get an empty list`(): Unit =
+        runBlocking {
+            // setup database / context
+            initializeContext()
 
-        // configure api calls
-        val testDispatcher = TestDispatcherBuilder("system/navigateToListManagement")
-            .withConfigFile("listOfListsConfig.json")
-            .build()
+            // configure api calls
+            val testDispatcher = TestDispatcherBuilder("system/navigateToListManagement")
+                .withConfigFile("listOfListsConfig.json")
+                .build()
 
-        val connectionStatus = ConnectionStatus.Online
+            val connectionStatus = ConnectionStatus.Online
 
-        mockWebServer.dispatcher = testDispatcher
-        var result = useCaseProvider?.navigateToListManagement(connectionStatus)
-        assertNotNull(result)
-        assertTrue(result is LegacyBFFResult.Success<*>)
+            mockWebServer.dispatcher = testDispatcher
+            var result = useCaseProvider?.navigateToListManagement(connectionStatus)
+            assertNotNull(result)
+            assertTrue(result is LegacyBFFResult.Success<*>)
 
-        assertTrue(result is LegacyBFFResult<TransitionViewState>)
-        assertTrue(result.value is TransitionViewState.ListManagementScreen)
-        val lists = (result.value as TransitionViewState.ListManagementScreen).shoppingLists
-        assertNotNull(lists)
-        assertEquals(0, lists.list.size)
+            assertTrue(result is LegacyBFFResult<TransitionViewState>)
+            assertTrue(result.value is TransitionViewState.ListManagementScreen)
+            val lists = (result.value as TransitionViewState.ListManagementScreen).shoppingLists
+            assertNotNull(lists)
+            assertEquals(0, lists.list.size)
 
 
-    }
+        }
 
     @Test
     fun `when i navigate to the list management screen when disconnected, i get an empty list`(): Unit = runBlocking {

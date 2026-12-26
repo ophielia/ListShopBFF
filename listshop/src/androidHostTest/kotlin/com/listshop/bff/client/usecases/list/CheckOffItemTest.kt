@@ -146,7 +146,7 @@ class CheckOffItemTest {
     }
 
     @Test
-    fun `when I check off an item while offline and logged out, operation succeeds `(): Unit = runBlocking{
+    fun `when I check off an item while offline and logged out, operation succeeds `(): Unit = runBlocking {
         //    • Offline & Logged In (Local Only)
         val testStart = Clock.System.now()
         initializeContext()
@@ -176,7 +176,7 @@ class CheckOffItemTest {
     }
 
     @Test
-    fun `when I check off an item while online and logged out, operation succeeds `(): Unit = runBlocking{
+    fun `when I check off an item while online and logged out, operation succeeds `(): Unit = runBlocking {
         //    • Offline & Logged In (Local Only)
         val testStart = Clock.System.now()
         initializeContext()
@@ -241,7 +241,7 @@ class CheckOffItemTest {
     }
 
     @Test
-    fun `when I check off an item using a tag while offline and logged out, operation succeeds `(): Unit = runBlocking{
+    fun `when I check off an item using a tag while offline and logged out, operation succeeds `(): Unit = runBlocking {
         //    • Offline & Logged In (Local Only)
         val testStart = Clock.System.now()
         initializeContext()
@@ -271,7 +271,7 @@ class CheckOffItemTest {
     }
 
     @Test
-    fun `when I check off an item using a tag while online and logged out, operation succeeds `(): Unit = runBlocking{
+    fun `when I check off an item using a tag while online and logged out, operation succeeds `(): Unit = runBlocking {
         //    • Offline & Logged In (Local Only)
         val testStart = Clock.System.now()
         initializeContext()
@@ -526,7 +526,6 @@ class CheckOffItemTest {
         assertNotNull(result)
         assertTrue(result is LegacyBFFResult.Success<*>)
     }
-
 
 
     @AfterTest

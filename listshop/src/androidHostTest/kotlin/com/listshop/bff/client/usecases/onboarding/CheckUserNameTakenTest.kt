@@ -27,6 +27,7 @@ class CheckUserNameTakenTest {
     var analyticsHandle: AnalyticsHandle? = null
 
     var testInitialized = false;
+
     @BeforeTest
     fun setUp() {
         if (testInitialized) {
@@ -35,7 +36,7 @@ class CheckUserNameTakenTest {
 
         mockWebServer.start()
         var baseUrl = mockWebServer.url("").toString()
-        baseUrl = baseUrl.substring(0,baseUrl.length - 1)
+        baseUrl = baseUrl.substring(0, baseUrl.length - 1)
 
         val newAndBetterDispatcher = TestDispatcherBuilder("onboarding/signIn")
             .withConfigFile("loginSuccessConfig.json")

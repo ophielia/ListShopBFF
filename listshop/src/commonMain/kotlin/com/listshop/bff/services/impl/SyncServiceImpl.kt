@@ -79,15 +79,15 @@ class SyncServiceImpl internal constructor(
         withContext(Dispatchers.Default) {
             listShopAnalytics.debug("SyncServiceImpl - Begin retrieve Mapping Information sync lookup data")
 
-                // remote call to retrieve tag lookup data (array of ApiTagLookup objects)
-                tagService.retrieveTagsAndSaveLocally()
+            // remote call to retrieve tag lookup data (array of ApiTagLookup objects)
+            tagService.retrieveTagsAndSaveLocally()
 
-                // remote call to retrieve layout data (array of ApiMappingLayouts objects)
-                // process and save layouts
-                layoutService.retrieveLayoutsAndSaveLocally()
+            // remote call to retrieve layout data (array of ApiMappingLayouts objects)
+            // process and save layouts
+            layoutService.retrieveLayoutsAndSaveLocally()
 
-                // set last local data synced
-                sessionService.setLookupDataLastSyncedToNow()
+            // set last local data synced
+            sessionService.setLookupDataLastSyncedToNow()
 
         }
 
@@ -128,6 +128,6 @@ class SyncServiceImpl internal constructor(
     }
 
     override suspend fun isProvisioned(): Boolean = withContext(Dispatchers.Default) {
-       tagService.isProvisioned() && layoutService.isProvisioned()
+        tagService.isProvisioned() && layoutService.isProvisioned()
     }
 }

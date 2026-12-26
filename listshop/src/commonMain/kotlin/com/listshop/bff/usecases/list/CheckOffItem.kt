@@ -46,7 +46,8 @@ class CheckOffItem(
                 UserSessionState.User ->
                     // server list
                     if (isOnline) {
-                        val listId = sessionService.currentListSession().serverListId ?: "0" //MM eventually will be an error
+                        val listId =
+                            sessionService.currentListSession().serverListId ?: "0" //MM eventually will be an error
                         listService.retrieveServerListById(listId)
                     } else {
                         listService.retrieveOrCreateLocalList()
@@ -72,8 +73,8 @@ class CheckOffItem(
     private fun validateItemId(itemId: String?, isOnline: Boolean, isLoggedIn: Boolean): String {
         // check that item id is not null - only when online with user
         return when (isOnline && isLoggedIn) {
-         true -> itemId ?: throw IllegalArgumentException("Item id cannot be null for server call")
-         else -> itemId ?: ""
+            true -> itemId ?: throw IllegalArgumentException("Item id cannot be null for server call")
+            else -> itemId ?: ""
         }
     }
 
