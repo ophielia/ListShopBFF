@@ -30,7 +30,7 @@ class GetCurrentList(
                     // server list
                     if (isOnline) {
                         analyticsHandle.debug("getting list from server")
-                        listService.retrieveServerList()
+                        listService.retrieveCurrentList()
                     } else {
                         analyticsHandle.debug("getting local list")
                         listService.retrieveOrCreateLocalList()

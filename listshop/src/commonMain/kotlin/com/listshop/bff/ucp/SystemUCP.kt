@@ -12,7 +12,6 @@ import com.listshop.bff.services.TagService
 import com.listshop.bff.usecases.navigation.NavigateToDashboard
 import com.listshop.bff.usecases.navigation.NavigateToDishManagement
 import com.listshop.bff.usecases.navigation.NavigateToListManagement
-import com.listshop.bff.usecases.navigation.NavigateToListScreen
 import com.listshop.bff.usecases.system.SystemLookupTags
 
 class SystemUCP internal constructor(
@@ -61,16 +60,7 @@ class SystemUCP internal constructor(
         return useCase.process()
     }
 
-    @Throws(Exception::class)
-    suspend fun navigateToListScreen(
-        connectionStatus: ConnectionStatus
-    ): LegacyBFFResult<TransitionViewState> {
-        val useCase = NavigateToListScreen(
-            connectionStatus, sessionService, listService,
-            analyticsHandle
-        )
-        return useCase.process()
-    }
+
 }
 
 

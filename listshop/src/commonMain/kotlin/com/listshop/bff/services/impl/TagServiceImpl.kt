@@ -35,10 +35,7 @@ class TagServiceImpl internal constructor(
         val apiTags = tagApi.retrieveApiTags()
 
         // clear all current api tags
-        tagRepo.deleteAll()
-
-        // save api tags locally
-        tagRepo.insertApiTagsLocally(apiTags)
+        tagRepo.replaceTagsLocally(apiTags)
     }
 
     override suspend fun buildTagTree(): TagTree = withContext(Dispatchers.Default) {

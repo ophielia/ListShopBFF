@@ -73,7 +73,7 @@ class SystemInitializeClient internal constructor(
 
     private suspend fun publishCurrentListIfAvailable() {
         try {
-            listService.retrieveServerList()?.let(shoppingListStore::publish)
+            listService.retrieveCurrentList()?.let(shoppingListStore::publish)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

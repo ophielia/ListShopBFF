@@ -64,27 +64,20 @@ class TagServiceImplTest {
     @Test
     fun `when i call retrieveTagsAndSaveLocally the tags are retrieved and saved`() = runTest {
         val dummyTagList = TestUtils.dummyApiTagList()
-        var deleteCallCount = 0
+        var replaceTagsCount = 0
         var insertCallCount = 0
         everySuspend { remoteApi.retrieveApiTags() } calls { (_: Unit) ->
             delay(500)
             dummyTagList
         }
 
-        everySuspend { tagRepo.deleteAll() } calls { (_: Unit) ->
-            deleteCallCount++
+        everySuspend { tagRepo.replaceTagsLocally(dummyTagList) } calls { (_: Unit) ->
+            replaceTagsCount++
         }
 
-        val savedTagList = Capture.slot<List<ApiTag>>()
-        everySuspend { tagRepo.insertApiTagsLocally(capture(savedTagList)) } calls { inputList ->
-            insertCallCount++
-        }
 
         service?.retrieveTagsAndSaveLocally()
-        assertEquals(1, insertCallCount, "Insert call count incorrect")
-        assertEquals(1, deleteCallCount, "Delete call count incorrect")
-        assertNotNull(savedTagList.get())
-        assertEquals(dummyTagList.size, savedTagList.get().size, "same tags should be passed to save")
+        assertEquals(1, replaceTagsCount, "Delete call count incorrect")
     }
 
     @Test

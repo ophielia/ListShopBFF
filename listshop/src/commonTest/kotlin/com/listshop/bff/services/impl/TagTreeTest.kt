@@ -2,6 +2,7 @@ package com.listshop.bff.services.impl
 
 import com.listshop.analytics.Analytics
 import com.listshop.analytics.initDummyAnalytics
+import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.data.model.TagTreeDescendantType
 import com.listshop.bff.data.model.TagTreeNodeType
 import com.listshop.bff.data.model.TagType
@@ -30,6 +31,7 @@ class TagTreeTest {
             remoteApi = remoteApi,
             listRepo = listRepo,
             sessionService = sessionService,
+            shoppingListStore = ShoppingListStore(),
             listShopAnalytics = listShopAnalytics
         )
     }

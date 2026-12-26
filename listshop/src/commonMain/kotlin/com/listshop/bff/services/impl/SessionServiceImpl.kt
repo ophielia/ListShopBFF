@@ -206,6 +206,7 @@ class SessionServiceImpl internal constructor(
 
     private suspend fun clearListInfo() {
         sessionRepo.deleteListInfo()
+        _listSession = null
     }
 
 
@@ -240,6 +241,7 @@ class SessionServiceImpl internal constructor(
 
     private suspend fun clearUserInfo() {
         sessionRepo.deleteUserInfo()
+        _userSession = null
     }
 
     private suspend fun getOrCreateListInfoEntity(): ListInfoEntity {

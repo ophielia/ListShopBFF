@@ -23,7 +23,7 @@ class ListServiceImplTest {
     private val remoteApi = mock<ShoppingListApi>()
     private val listRepo = mock<ListRepository>()
     private val sessionService = mock<SessionService>()
-    private val shoppingListStore = mock<ShoppingListStore>()
+    private val shoppingListStore = ShoppingListStore()
     private val analytics = mock<Analytics>()
     private val listShopAnalytics = initDummyAnalytics(analytics).listShopAnalytics
 

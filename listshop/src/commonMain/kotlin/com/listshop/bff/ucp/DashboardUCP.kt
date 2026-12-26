@@ -7,23 +7,24 @@ import com.listshop.bff.data.model.ShoppingListTag
 import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.services.*
 import com.listshop.bff.usecases.dashboard.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 
 class DashboardUCP internal constructor(
     private val userService: UserService,
     private val tagService: TagService,
     private val syncService: SyncService,
     private val sessionScopeManager: SessionScopeManager,
+    private val sdkScope: CoroutineScope,
     private val listService: ListService,
     private val analyticsHandle: AnalyticsHandle
 ) {
-
-
     @Throws(Exception::class)
     suspend fun logout(
         connectionStatus: ConnectionStatus
     ): LegacyBFFResult<TagTree> {
         val useCase = Logout(connectionStatus, userService, syncService, sessionScopeManager, analyticsHandle)
-        return useCase.process()
+        return sdkScope.async { useCase.process() }.await()
     }
 
     @Throws(Exception::class)

@@ -99,7 +99,7 @@ class LogoutTest {
     }
 
     @Test
-    fun `when i logout a user while offline, the call fails`(): Unit = runBlocking {
+    fun `when i logout a user while offline, the call succeeds`(): Unit = runBlocking {
         // setup database / context
         initializeContext()
         val loggedInUser = databaseTestHelper?.standardUser()

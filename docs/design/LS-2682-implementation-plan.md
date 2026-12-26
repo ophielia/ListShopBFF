@@ -26,6 +26,10 @@ Add one in-memory TagTree store per SDK handle. Expose `observables.tagTree: Sta
 
 **Exit** — Demonstrate complete and interrupted provisioning, offline restart, initialization retry, selection by verified ID and observer recreation. Duplicate initialization and repeated close are safe. Cover AC-01–03 and 09. Pending startup paths follow in increments 3 and 4.
 
+**AC-03 remains open under LS-2695.** During authenticated online startup, `SynchronizationCoordinator` currently attempts a merge whenever the local list matches the selected server ID. Until pending edits are tracked, this protects any unsynchronized changes. The merge can take up to ten seconds before startup falls back to the local list.
+
+Once pending edits are tracked, verify that startup with no pending edits probes immediately and retrieves the current server list without merging. Test publication within five seconds, fallback to the most recently updated available list when the selected list is missing, and the five-second local fallback when retrieval is slow. Keep the [AC-03 acceptance criteria](LS-2682-online-offline.md) unchanged.
+
 ### 2. Make local edits durable and enforce access
 
 Persist each current-list change and pending status before publishing success. Preserve removal information across restarts. Apply shared capabilities at execution as well as presentation. Connect both clients to snapshots and individual operation results. Migrate offline navigation, account invitations and local tag search together.

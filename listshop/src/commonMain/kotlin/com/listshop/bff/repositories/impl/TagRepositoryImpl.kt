@@ -16,11 +16,11 @@ class TagRepositoryImpl(
         listShopDatabase.analytics.fetchingTagsFromNetwork()
         val result: List<TagEntity> = dbRef.tagDefinitionQueries
             .selectAllTags(::mapTagLookupSelecting).executeAsList()
-        return result.map { tle -> Tag.Factory.create(tle) }
+        return result.map { tle -> Tag.create(tle) }
     }
 
 
-    suspend fun insertTags(tags: List<Tag>) {
+    fun insertTags(tags: List<Tag>) {
         listShopDatabase.analytics.insertingTagsToDatabase(tags.size)
         dbRef.tagDefinitionQueries.transaction {
             tags.forEach { tag ->
@@ -44,6 +44,19 @@ class TagRepositoryImpl(
         }
     }
 
+    override suspend fun replaceTagsLocally(apiTags: List<ApiTag>) {
+        if (apiTags.isEmpty()) return
+        dbRef.transaction {
+            clearAllTags()
+            apiTags.forEach { tag ->
+                dbRef.tagDefinitionQueries.insertIntoTag(
+                    tag.externalId,
+                    tag.isgroup ?: false, tag.name, tag.parentId, "0", tag.tagType, tag.userId
+                )
+            }
+        }
+    }
+
 
     override suspend fun findTagsByTypes(typesForTreeAsStrings: List<String>): List<TagEntity> {
         return dbRef.tagDefinitionQueries
@@ -57,12 +70,17 @@ class TagRepositoryImpl(
     }
 
     override suspend fun updateApiTagLocally(tagId: String, tagName: String) {
-        dbRef.tagDefinitionQueries.updateTagName( tagName, tagId)
+        dbRef.tagDefinitionQueries.updateTagName(tagName, tagId)
     }
 
     override suspend fun clearLocalUserTags() {
         dbRef.tagDefinitionQueries.removeUserTags()
     }
+
+    fun clearAllTags() {
+        dbRef.tagDefinitionQueries.removeUserTags()
+    }
+
     override suspend fun isProvisioned(): Boolean {
         return dbRef.tagDefinitionQueries.tagCount().executeAsOne() > 0
     }

@@ -3,9 +3,7 @@ package com.listshop.bff.services.impl
 import com.listshop.analytics.Analytics
 import com.listshop.analytics.AppInfo
 import com.listshop.analytics.ClientType
-import com.listshop.analytics.ListShopAnalytics
 import com.listshop.analytics.initDummyAnalytics
-import com.listshop.bff.data.remote.ApiLayout
 import com.listshop.bff.data.remote.ApiLayoutCategory
 import com.listshop.bff.data.remote.ApiTag
 import com.listshop.bff.remote.LayoutApi
@@ -14,7 +12,6 @@ import com.listshop.bff.services.SessionService
 import com.listshop.bff.services.TestUtils
 import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
-import dev.mokkery.every
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.capture.Capture
 import dev.mokkery.matcher.capture.capture
@@ -24,7 +21,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 class LayoutServiceImplTest {
 
@@ -59,52 +55,30 @@ class LayoutServiceImplTest {
     }
 
     @Test
-    fun `when i call retrieveLayoutsAndSaveLocally the layouts are cleared retrieved and saved`() = runTest {
-        val dummyLayoutList = TestUtils.dummyApiLayoutList()
-        var clearCallCount = 0
-        var saveCallCount = 0
+    fun missingLayoutsLeaveLocalDataIntact() = runTest {
+        everySuspend { layoutApi.retrieveAllLayouts() } returns null
+        service.retrieveLayoutsAndSaveLocally()
+    }
 
-        everySuspend { layoutRepo.clearLayoutDataLocally() } calls { (_: Unit) ->
-            clearCallCount++
-        }
+    @Test
+    fun emptyLayoutsLeaveLocalDataIntact() = runTest {
+        everySuspend { layoutApi.retrieveAllLayouts() } returns emptyList()
+        service.retrieveLayoutsAndSaveLocally()
+    }
 
-        everySuspend { layoutApi.retrieveAllLayouts() } returns dummyLayoutList
-
-        val savedLayout = Capture.slot<ApiLayout>()
-        everySuspend { layoutRepo.saveLayoutLocally(capture(savedLayout)) } calls {
-            saveCallCount++
+    @Test
+    fun sendsAllLayoutsToTheRepositoryInOneReplacement() = runTest {
+        val first = TestUtils.dummyApiLayoutList().first()
+        val layouts = listOf(first, first.copy(externalId = "second"))
+        everySuspend { layoutApi.retrieveAllLayouts() } returns layouts
+        var replacements = 0
+        everySuspend { layoutRepo.replaceLayoutsLocally(layouts) } calls {
+            replacements++
         }
 
         service.retrieveLayoutsAndSaveLocally()
 
-        assertEquals(1, clearCallCount, "Clear call count incorrect")
-        assertEquals(dummyLayoutList.size, saveCallCount, "Save call count incorrect")
-        assertNotNull(savedLayout.get())
-        assertEquals(dummyLayoutList.first().externalId, savedLayout.get().externalId)
-    }
-
-    @Test
-    fun `when i call clearUserLayouts the layouts are cleared retrieved and saved`() = runTest {
-        val dummyLayoutList = TestUtils.dummyApiLayoutList()
-        var clearCallCount = 0
-        var saveCallCount = 0
-
-        everySuspend { layoutRepo.clearLayoutDataLocally() } calls { (_: Unit) ->
-            clearCallCount++
-        }
-
-        everySuspend { layoutApi.retrieveAllLayouts() } returns dummyLayoutList
-
-        val savedLayout = Capture.slot<ApiLayout>()
-        everySuspend { layoutRepo.saveLayoutLocally(capture(savedLayout)) } calls {
-            saveCallCount++
-        }
-
-        service.clearUserLayouts()
-
-        assertEquals(1, clearCallCount, "Clear call count incorrect")
-        assertEquals(dummyLayoutList.size, saveCallCount, "Save call count incorrect")
-        assertNotNull(savedLayout.get())
+        assertEquals(1, replacements)
     }
 
     @Test

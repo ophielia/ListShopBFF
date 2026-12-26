@@ -22,7 +22,7 @@ internal class SynchronizationCoordinator(
         val selectedId = sessionService.currentListSession().serverListId
         val local = listService.retrieveLocalList()
         if (selectedId.isNullOrBlank() || local?.externalId != selectedId) {
-            return listService.retrieveServerList()
+            return listService.retrieveCurrentList()
         }
 
         stateStore.updateSynchronizationState(SynchronizationState.Synchronizing)

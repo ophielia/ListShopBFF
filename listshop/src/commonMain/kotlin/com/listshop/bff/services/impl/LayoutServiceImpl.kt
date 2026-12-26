@@ -19,28 +19,10 @@ class LayoutServiceImpl internal constructor(
 ) : LayoutService {
 
     override suspend fun retrieveLayoutsAndSaveLocally() = withContext(Dispatchers.Default) {
-        // clear all layouts
-        layoutRepo.clearLayoutDataLocally()
-        retrieveAndSetAllLayouts()
-
-    }
-
-    /* This method always retrieves and saves the default layout.  If a user
-    is logged in, any layouts belonging to that user will also be retrieved and saved.
-     */
-    private suspend fun retrieveAndSetAllLayouts() {
-        // get all layouts
         val userLayouts = layoutApi.retrieveAllLayouts()
-        // save all layouts
-        userLayouts
-            ?.map { layout -> layout }
-            ?.forEach { layout -> layoutRepo.saveLayoutLocally(layout) }
-    }
+        if (userLayouts.isNullOrEmpty()) return@withContext
 
-    override suspend fun clearUserLayouts() = withContext(Dispatchers.Default) {
-        // clear all layouts
-        layoutRepo.clearLayoutDataLocally()
-        retrieveAndSetAllLayouts()
+        layoutRepo.replaceLayoutsLocally(userLayouts)
     }
 
     override suspend fun updateLayoutInformationForTag(newTag: ApiTag) = withContext(Dispatchers.Default) {

@@ -46,7 +46,8 @@ class CheckOffItem(
                 UserSessionState.User ->
                     // server list
                     if (isOnline) {
-                        listService.retrieveServerList()
+                        val listId = sessionService.currentListSession().serverListId ?: "0" //MM eventually will be an error
+                        listService.retrieveServerListById(listId)
                     } else {
                         listService.retrieveOrCreateLocalList()
                     }

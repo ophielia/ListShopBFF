@@ -3,7 +3,6 @@ package com.listshop.bff.repositories.impl
 import com.listshop.bff.data.remote.ApiLayout
 import com.listshop.bff.data.remote.ApiLayoutCategory
 import com.listshop.bff.data.remote.ApiTag
-import com.listshop.bff.db.LayoutCategoryMappingEntity
 import com.listshop.bff.db.ListshopDb
 import com.listshop.bff.repositories.LayoutRepository
 import com.listshop.bff.repositories.ListShopDatabase
@@ -13,38 +12,28 @@ class LayoutRepositoryImpl(
 ) : LayoutRepository {
     private val dbRef: ListshopDb = listShopDatabase.db
 
-    override suspend fun saveLayoutLocally(layout: ApiLayout) {
-        dbRef.layoutDefinitionQueries.transaction {
-            // try the tag mappings first
-            val layoutId = layout.externalId ?: ""
-            for (cat in layout.categories) {
-                val catId = cat.externalId
-                // insert category mappings into table
-                val mappings = cat.tags.map { tag -> tag.externalId }
-                    .map { tid -> LayoutCategoryMappingEntity(catId, tid) }
-                insertLayoutMappings(catId, mappings)
-                // insert category
-                insertLayoutCategory(layoutId, cat)
-            }
-            // insert layout into table
-            insertLayout(layout)
+    override suspend fun replaceLayoutsLocally(layouts: List<ApiLayout>) {
+        if (layouts.isEmpty()) return
+        dbRef.transaction {
+            clearLayouts()
+            layouts.forEach { insertLayoutWithCategories(it) }
         }
     }
 
-    private fun insertLayoutMappings(
-        catId: String,
-        mappings: List<LayoutCategoryMappingEntity>
-    ) {
-        dbRef.layoutDefinitionQueries.transaction {
-            mappings.forEach { mappingEntity ->
-                dbRef.layoutDefinitionQueries
-                    .insertIntoLayoutCategoryMappingEntity(
-                        catId,
-                        mappingEntity.tagExternalId
-                    )
+    override suspend fun saveLayoutLocally(layout: ApiLayout) {
+        dbRef.transaction { insertLayoutWithCategories(layout) }
+    }
 
+    private fun insertLayoutWithCategories(layout: ApiLayout) {
+        for (category in layout.categories) {
+            for (tag in category.tags) {
+                dbRef.layoutDefinitionQueries.insertIntoLayoutCategoryMappingEntity(
+                    category.externalId, tag.externalId
+                )
             }
+            insertLayoutCategory(layout.externalId.orEmpty(), category)
         }
+        insertLayout(layout)
     }
 
     private fun insertLayoutCategory(layoutId: String, cat: ApiLayoutCategory) {
@@ -71,15 +60,16 @@ class LayoutRepositoryImpl(
 
 
     override suspend fun clearLayoutDataLocally() {
-        dbRef.layoutDefinitionQueries.transaction {
-            dbRef.layoutDefinitionQueries.removeAllLayoutCategoryMappingEntity()
-            dbRef.layoutDefinitionQueries.removeAllLayoutCategoryEntities()
-            dbRef.layoutDefinitionQueries.removeAllLayoutEntities()
-        }
+        dbRef.transaction { clearLayouts() }
+    }
+
+    private fun clearLayouts() {
+        dbRef.layoutDefinitionQueries.removeAllLayoutCategoryMappingEntity()
+        dbRef.layoutDefinitionQueries.removeAllLayoutCategoryEntities()
+        dbRef.layoutDefinitionQueries.removeAllLayoutEntities()
     }
 
     override suspend fun saveCategoryMappingLocally(tag: ApiTag, category: ApiLayoutCategory) {
-        val newMapping = LayoutCategoryMappingEntity(category.externalId, tag.externalId)
         dbRef.layoutDefinitionQueries
             .insertIntoLayoutCategoryMappingEntity(
                 category.externalId,

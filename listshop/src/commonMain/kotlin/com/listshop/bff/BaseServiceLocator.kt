@@ -91,6 +91,7 @@ internal abstract class BaseServiceLocator(
             listService = listService,
             sessionService = sessionService,
             shoppingListStore = shoppingListStore,
+            sessionScopeManager = sessionScopeManager,
             analyticsHandle = analyticsHandle
         )
     }
@@ -123,6 +124,7 @@ internal abstract class BaseServiceLocator(
             userService = userService,
             tagService = tagService,
             syncService = syncService,
+            sdkScope = sdkScope,
             analyticsHandle = analyticsHandle,
             listService = listService
         )

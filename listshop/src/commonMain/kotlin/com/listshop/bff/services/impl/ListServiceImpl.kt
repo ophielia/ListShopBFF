@@ -3,7 +3,6 @@ package com.listshop.bff.services.impl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.listshop.analytics.ListShopAnalytics
-import com.listshop.analytics.debug
 import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.remote.MergeItem
@@ -14,6 +13,7 @@ import com.listshop.bff.remote.ShoppingListApi
 import com.listshop.bff.repositories.ListRepository
 import com.listshop.bff.services.ListService
 import com.listshop.bff.services.SessionService
+import io.ktor.utils.io.CancellationException
 
 class ListServiceImpl internal constructor(
     private val remoteApi: ShoppingListApi,
@@ -35,13 +35,17 @@ class ListServiceImpl internal constructor(
         saveLocallyAndReturnList(shoppingList)
     }
 
-    override suspend fun retrieveServerList(): ShoppingList? = withContext(Dispatchers.Default) {
+    override suspend fun retrieveCurrentList(): ShoppingList? = withContext(Dispatchers.Default) {
         try {
-            val serverList = doRetrieveServerList()
+            val serverList = doRetrieveCurrentList()
             if (serverList != null) {
                 return@withContext serverList
             }
-        } catch (e: Exception) {
+        } catch (e: CancellationException) {
+            // swallowing this exception for now
+            listShopAnalytics.error("CancellationException while retrieving server list - ${e.message}")
+            throw e
+        }  catch (e: Exception) {
             // swallowing this exception for now
             listShopAnalytics.error("Error while retrieving server list - ${e.message}")
         }
@@ -71,7 +75,7 @@ class ListServiceImpl internal constructor(
         remoteApi.updateList(listId, payload)
         // if this is the current list, we should reload the current list to take changes into account
         if (listId.equals(sessionService.currentListSession().serverListId)) {
-            doRetrieveServerList()
+            doRetrieveCurrentList()
         }
     }
 
@@ -144,15 +148,25 @@ class ListServiceImpl internal constructor(
         shoppingListStore.publish(null)
     }
 
-    private suspend fun doRetrieveServerList(): ShoppingList? {
-        val serverId = sessionService.currentListSession().serverListId
+    private suspend fun doRetrieveCurrentList(): ShoppingList? {
+        val serverId = sessionService.currentListSession().serverListId ?: return null
         listShopAnalytics.debug("retrieving list $serverId")
-        return doRetrieveServerListById(serverId ?: "0")
+        // retrieve api list
+        val shoppingList: ShoppingList = remoteApi.retrieveListById(serverId)
+        val currentListId = sessionService.currentListSession().serverListId
+        if (shoppingList.externalId != currentListId)
+            return null
+        // save server list id in session
+        sessionService.setCurrentListId(shoppingList.externalId )
+        // deal with legends (later....)
+        return saveLocallyAndReturnList(shoppingList)
     }
 
     private suspend fun doRetrieveServerListById(listId: String): ShoppingList? {
         // retrieve api list
         val shoppingList: ShoppingList = remoteApi.retrieveListById(listId)
+        if (shoppingList.externalId != listId)
+            return null
         // save server list id in session
         sessionService.setCurrentListId(shoppingList.externalId )
         // deal with legends (later....)

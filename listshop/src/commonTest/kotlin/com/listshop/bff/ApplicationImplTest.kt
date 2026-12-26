@@ -56,7 +56,7 @@ class ApplicationImplTest {
         everySuspend { sync.checkClientApiCompatibility() } calls { true }
         everySuspend { sync.isProvisioned() } calls { referenceDataPresent }
         everySuspend { sync.refreshLookupData() } calls { Unit }
-        everySuspend { lists.retrieveServerList() } calls {
+        everySuspend { lists.retrieveCurrentList() } calls {
             listLoaded = true
             null
         }
@@ -241,7 +241,7 @@ class ApplicationImplTest {
             referenceDataPresent = ++refreshes == 2
         }
         val serverList = ShoppingList.empty().copy(externalId = "42")
-        everySuspend { lists.retrieveServerList() } calls { serverList }
+        everySuspend { lists.retrieveCurrentList() } calls { serverList }
         gate.complete(Unit)
         app.initialize()
         runCurrent()
@@ -324,7 +324,7 @@ class ApplicationImplTest {
         val release = CompletableDeferred<Unit>()
         var requests = 0
         val delayed = object : ListService by lists {
-            override suspend fun retrieveServerList(): ShoppingList {
+            override suspend fun retrieveCurrentList(): ShoppingList {
                 requests++
                 // Simulate a transport that finishes even after cancellation.
                 withContext(NonCancellable) { release.await() }
