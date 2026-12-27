@@ -77,8 +77,8 @@ class TagRepositoryImpl(
         dbRef.tagDefinitionQueries.removeUserTags()
     }
 
-    fun clearAllTags() {
-        dbRef.tagDefinitionQueries.removeUserTags()
+    private fun clearAllTags() {
+        dbRef.tagDefinitionQueries.removeAllTags()
     }
 
     override suspend fun isProvisioned(): Boolean {

@@ -1,16 +1,22 @@
 package com.listshop.bff
 
 import com.listshop.analytics.*
+import com.listshop.bff.data.bff.BFFErrorSubtype
 import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.Tag
 import com.listshop.bff.data.remote.ApiLayout
 import com.listshop.bff.data.remote.ApiLayoutCategory
+import com.listshop.bff.data.remote.ApiShoppingList
 import com.listshop.bff.data.state.ConnectionStatus
+import com.listshop.bff.db.TagEntity
+import com.listshop.bff.exceptions.ServerErrorException
+import com.listshop.bff.services.AuthenticationState
 import com.listshop.bff.services.InitializationFailure
 import com.listshop.bff.services.InitializationState
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.Json
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -49,8 +55,12 @@ class ProvisioningLifecycleTest {
         db.setTags(listOf(Tag("42", "Apples", "0", "Ingredient", false)))
     }
 
-    private suspend fun startOffline(): InitializationState = withTimeout(5_000) {
+    private suspend fun startOffline(): InitializationState {
         sdk.environment.networkLost()
+        return initialize()
+    }
+
+    private suspend fun initialize(): InitializationState = withTimeout(5_000) {
         sdk.application.initialize()
         sdk.application.state.first {
             it.initialization is InitializationState.Failed || it.initialization == InitializationState.Ready
@@ -95,15 +105,200 @@ class ProvisioningLifecycleTest {
         assertEquals(0, server.requestCount)
     }
 
+    private fun json(body: String) = MockResponse()
+        .setHeader("Content-Type", "application/json")
+        .setBody(body)
+
+    private fun versionResponse(minimumVersion: String = "1") =
+        json("""{"ios_min_version":"$minimumVersion","android_min_version":"1"}""")
+
+    private fun enqueueStartup(minimumVersion: String = "1") {
+        server.enqueue(MockResponse().setResponseCode(200))
+        server.enqueue(versionResponse(minimumVersion))
+    }
+
+    private fun tagsResponse() = json(
+        """{"tag_list":[{"tag_id":"42","name":"Pears","tag_type":"Ingredient","parent_id":"0"}]}"""
+    )
+
+    private fun layoutResponse() = json(
+        """{"name":"Default","layout_id":"12","categories":[{"name":"Produce","category_id":"10"}]}"""
+    )
+
+    @Test
+    fun missingSelectedListAtStartupPublishesAndPersistsMostRecentList(): Unit = runBlocking {
+        db.setUser(db.standardUser())
+        db.setServerListId("111")
+        val listRequests = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.requestUrl!!.encodedPath
+                if (path.startsWith("/v2/shoppinglist/")) listRequests.add(path)
+                return when (path) {
+                    "/health/ready" -> MockResponse()
+                    "/user/client/version" -> versionResponse()
+                    "/v2/tag" -> tagsResponse()
+                    "/v2/layout/default" -> layoutResponse()
+                    "/v2/shoppinglist/111" -> MockResponse().setResponseCode(404)
+                    "/v2/shoppinglist/mostrecent" -> listResponse("222")
+                    else -> MockResponse().setResponseCode(500)
+                }
+            }
+        }
+
+        assertEquals(InitializationState.Ready, initialize())
+        assertEquals(listOf("/v2/shoppinglist/111", "/v2/shoppinglist/mostrecent"), listRequests.toList())
+        assertEquals("222", db.currentListInfo().single().serverListId)
+        assertEquals("222", db.localListId())
+        assertEquals("222", sdk.observables.currentShoppingList.value?.externalId)
+        assertNotNull(sdk.observables.tagTree.value)
+    }
+
+    private fun assertRequests(vararg paths: String) {
+        for (path in paths) assertEquals(path, server.takeRequest(1, TimeUnit.SECONDS)?.path)
+    }
+
+    @Test
+    fun upgradeRequiredStopsInitializationBeforeProvisioning() = runBlocking {
+        enqueueStartup(minimumVersion = "2")
+        assertEquals(InitializationState.Failed(InitializationFailure.UpgradeRequired), initialize())
+        assertRequests("/health/ready", "/user/client/version")
+        assertEquals(2, server.requestCount)
+        assertNull(sdk.observables.tagTree.value)
+        assertNull(sdk.observables.currentShoppingList.value)
+    }
+
+    @Test
+    fun failedFirstTagDownloadKeepsSetupIncompleteAndAllowsRetry() = runBlocking {
+        enqueueStartup()
+        server.enqueue(MockResponse().setResponseCode(503))
+        assertIs<InitializationState.Failed>(initialize())
+        assertRequests("/health/ready", "/user/client/version", "/v2/tag")
+        assertNull(sdk.observables.tagTree.value)
+        assertNull(sdk.observables.currentShoppingList.value)
+
+        enqueueStartup()
+        server.enqueue(tagsResponse())
+        server.enqueue(layoutResponse())
+        assertEquals(InitializationState.Ready, initialize())
+        assertEquals("Pears", sdk.observables.tagTree.value!!.contentList("0").single().name)
+        assertNotNull(sdk.observables.currentShoppingList.value)
+        reopen()
+        assertEquals(InitializationState.Ready, startOffline())
+        assertEquals("Pears", sdk.observables.tagTree.value!!.contentList("0").single().name)
+    }
+
+    @Test
+    fun interruptedLayoutRefreshPreservesProvisioningAcrossOfflineRestart() = runBlocking {
+        saveTags()
+        db.setLayout(layout)
+        enqueueStartup()
+        server.enqueue(tagsResponse())
+        server.enqueue(MockResponse().setResponseCode(503))
+        initialize()
+        assertRequests("/health/ready", "/user/client/version", "/v2/tag", "/v2/layout/default")
+
+        reopen()
+        assertEquals(InitializationState.Ready, startOffline())
+        assertEquals("Pears", sdk.observables.tagTree.value!!.contentList("0").single().name)
+        assertNotNull(sdk.observables.currentShoppingList.value)
+        assertEquals(4, server.requestCount)
+    }
+
+    @Test
+    fun failedSelectionPreservesStoredAndPublishedListAndAllowsRetry() = runBlocking {
+        prepareAccount()
+        server.enqueue(listResponse())
+        server.enqueue(MockResponse().setResponseCode(503))
+        server.enqueue(listResponse("111"))
+        assertIs<LegacyBFFResult.Success<*>>(sdk.listUCP.setCurrentList("51210"))
+        val before = assertNotNull(sdk.observables.currentShoppingList.value)
+        val failure = assertIs<LegacyBFFResult.Failure>(sdk.listUCP.setCurrentList("111"))
+        assertEquals(BFFErrorSubtype.SERVER_ERROR, failure.error.subType)
+        assertEquals("51210", db.currentListInfo().single().serverListId)
+        assertEquals("51210", db.localListId())
+        assertSame(before, sdk.observables.currentShoppingList.value)
+
+        assertIs<LegacyBFFResult.Success<*>>(sdk.listUCP.setCurrentList("111"))
+        assertEquals("111", db.localListId())
+        assertEquals("111", sdk.observables.currentShoppingList.value?.externalId)
+    }
+
     private fun prepareAccount() {
         db.setUser(db.standardUser())
         saveTags()
         db.setLayout(layout)
     }
 
-    private fun listResponse() = MockResponse()
-        .setHeader("Content-Type", "application/json")
-        .setBody(File("src/androidHostTest/resources/mock/json/standards/standardSingleList.json").readText())
+    private suspend fun assertSharedTagsAfterLogout(status: ConnectionStatus) {
+        prepareAccount()
+        db.setTag(TagEntity("43", false, "Private tag", "0", "1", "Ingredient", "123"))
+        if (status == ConnectionStatus.Online) {
+            server.enqueue(MockResponse().setResponseCode(200))
+            server.enqueue(MockResponse().setResponseCode(503))
+            assertFailsWith<ServerErrorException> { sdk.dashboardUCP.logout(status) }
+            assertRequests("/auth/logout", "/v2/tag")
+        } else {
+            assertIs<LegacyBFFResult.Success<*>>(sdk.dashboardUCP.logout(status))
+            assertEquals(0, server.requestCount)
+        }
+
+        reopen()
+        assertEquals(InitializationState.Ready, startOffline())
+        assertEquals(AuthenticationState.LoggedOut, sdk.application.state.value.authentication)
+        val tree = assertNotNull(sdk.observables.tagTree.value)
+        assertEquals(listOf("Apples"), tree.contentList("0").map { it.name })
+    }
+
+    @Test
+    fun offlineLogoutRemovesOnlyUserTags() = runBlocking {
+        assertSharedTagsAfterLogout(ConnectionStatus.Offline)
+    }
+
+    @Test
+    fun onlineLogoutRemovesOnlyUserTagsEvenWhenRefreshFails() = runBlocking {
+        assertSharedTagsAfterLogout(ConnectionStatus.Online)
+    }
+
+    private val standardListJson by lazy {
+        File("src/androidHostTest/resources/mock/json/standards/standardSingleList.json").readText()
+    }
+
+    private fun listResponse(id: String = "51210") = json(standardListJson.replaceFirst("51210", id))
+
+    @Test
+    fun anonymousShopperKeepsCheckedItemsAcrossOfflineRestart() = runBlocking {
+        assertOfflineEditSurvivesRestart(AuthenticationState.Anonymous)
+    }
+
+    @Test
+    fun invalidatedSessionKeepsCheckedItemsAcrossOfflineRestart() = runBlocking {
+        db.setUser(db.standardUser().copy(userToken = null))
+        assertOfflineEditSurvivesRestart(AuthenticationState.LoggedOut)
+    }
+
+    private suspend fun assertOfflineEditSurvivesRestart(expected: AuthenticationState) {
+        saveTags()
+        db.setLayout(layout)
+        val json = Json { ignoreUnknownKeys = true }
+        db.loadStandardListLocally(json.decodeFromString<ApiShoppingList>(standardListJson))
+        assertEquals(InitializationState.Ready, startOffline())
+        val list = assertNotNull(sdk.observables.currentShoppingList.value)
+        val item = list.categories.flatMap { it.items }.first { it.crossedOff == null }
+        val result = sdk.listUCP.checkOffItem(
+            list.externalId, item.externalId, item.tag.externalId, true, ConnectionStatus.Offline
+        )
+        assertIs<LegacyBFFResult.Success<*>>(result)
+
+        reopen()
+        assertEquals(InitializationState.Ready, startOffline())
+        assertEquals(expected, sdk.application.state.value.authentication)
+        val restored = assertNotNull(sdk.observables.currentShoppingList.value)
+        assertEquals(list.externalId, restored.externalId)
+        val edited = restored.categories.flatMap { it.items }.single { it.externalId == item.externalId }
+        assertNotNull(edited.crossedOff)
+        assertEquals(0, server.requestCount)
+    }
 
     @Test
     fun observerSeesListClearOnLogoutAndNextSelectionOnSameHandle() = runBlocking {

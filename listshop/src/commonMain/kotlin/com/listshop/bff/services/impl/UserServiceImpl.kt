@@ -1,4 +1,4 @@
-package com.listshop.bff.services.impl
+    package com.listshop.bff.services.impl
 
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.bff.ApplicationStateStore
@@ -47,11 +47,10 @@ class UserServiceImpl internal constructor(
             throw LoggedOutException("User cannot logout when not logged in")
         }
 
-        if (isOffline) {
-            tagService.clearUserTags()
-        } else {
-            logoutOnServer()
-        }
+        if (!isOffline) logoutOnServer()
+
+        // Keep shared tags available even if the post-logout refresh fails.
+        tagService.clearUserTags()
 
         // remove  lists
         listService.clearLocalList()
