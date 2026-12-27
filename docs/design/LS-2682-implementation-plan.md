@@ -42,17 +42,8 @@ tags as the source for offline startup. The current `TagTree` exposes mutable da
 the builder and publish fresh read-only snapshots. No screen needs to consume the tree in Phase 1.
 
 **Exit** — Demonstrate complete and interrupted provisioning, offline restart, initialization retry, selection by
-verified ID and observer recreation. Duplicate initialization and repeated close are safe. Cover AC-01–03 and 09.
-Pending startup paths follow in increments 3 and 4.
-
-**AC-03 remains open under LS-2695.** During authenticated online startup, `SynchronizationCoordinator` currently
-attempts a merge whenever the local list matches the selected server ID. Until pending edits are tracked, this protects
-any unsynchronized changes. The merge can take up to ten seconds before startup falls back to the local list.
-
-Once pending edits are tracked, verify that startup with no pending edits probes immediately and retrieves the current
-server list without merging. Test publication within five seconds, fallback to the most recently updated available list
-when the selected list is missing, and the five-second local fallback when retrieval is slow. Keep
-the [AC-03 acceptance criteria](LS-2682-online-offline.md) unchanged.
+verified ID and observer recreation. Duplicate initialization and repeated close are safe. Cover AC-01, AC-02 and AC-09.
+Increment 3 owns AC-03. Pending startup paths follow in increments 3 and 4.
 
 ### 2. Make local edits durable and enforce access
 
@@ -72,9 +63,16 @@ dispatch and invalidate obsolete reads before persistence. Keep refresh independ
 preserves pending state without replaying the request. A rejection requests a protected read. HTTP 500 rolls back only
 the failed edit.
 
+[LS-2698](https://listshop.myjetbrains.com/youtrack/issue/LS-2698) owns [AC-03](LS-2682-online-offline.md#group-1--provisioning-and-startup),
+transferred from LS-2695. Use increment 2’s pending-edit status to distinguish ordinary retrieval from a protected
+merge. On authenticated online launch with no pending edits, probe immediately and retrieve the selected server list
+without merging, even when local and server IDs match. Publish a successful response within five seconds. If the
+selected list is missing, use the most recently updated available list. Verify the five-second local fallback and
+late-response protection alongside AC-04.
+
 **Exit** — Run overlapping writes in both completion orders, the bread/milk/eggs case, a late read after the five-second
 startup fallback and loss between acknowledgement and refresh. Verify background suspension and the one-hour boundary.
-Cover AC-04, 10–14, 17, 53–60 and 62–64. Use a controlled merge boundary until increment 4.
+Cover AC-03, AC-04, 10–14, 17, 53–60 and 62–64. Use a controlled merge boundary until increment 4.
 
 ### 4. Reconcile and resolve interruptions
 
@@ -108,7 +106,7 @@ experiment record. Each ticket includes its own tests.
 |----------------------------------------------------------------------|-----------------------------------------------------------------|----------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | A [LS-2693](https://listshop.myjetbrains.com/youtrack/issue/LS-2693) | BFF handle, lifecycle and exported contracts                    | Consumer inventory within A            | Both clients compile against development exports, close cancels work and replacement retains storage                                                                |
 | E [LS-2694](https://listshop.myjetbrains.com/youtrack/issue/LS-2694) | BFF client-wide TagTree store and observable                    | A                                      | Both native exports compile. Verify initial null, publication, late subscription, replacement without mutating earlier snapshots and stability across list switches |
-| B [LS-2695](https://listshop.myjetbrains.com/youtrack/issue/LS-2695) | BFF provisioning, initialization and current-list publication   | A, E                                   | Verify tree publication on fresh provisioning and offline restart. Cover AC-01–03 and 09, retry, duplicate calls, verified selection and stale-session tests        |
+| B [LS-2695](https://listshop.myjetbrains.com/youtrack/issue/LS-2695) | BFF provisioning, initialization and current-list publication   | A, E                                   | Verify tree publication on fresh provisioning and offline restart. Cover AC-01, AC-02 and AC-09, retry, duplicate calls, verified selection and stale-session tests        |
 | C [LS-2696](https://listshop.myjetbrains.com/youtrack/issue/LS-2696) | iOS startup and direct SKIE collection owned by `ListViewModel` | A for compilation, B for demonstration | One collector across tabs, cancellation on model teardown, replay on replacement, live round trip, nil, empty and startup failure verified                          |
 | D [LS-2697](https://listshop.myjetbrains.com/youtrack/issue/LS-2697) | Android startup and lifecycle-aware collection                  | A for compilation, B for demonstration | Live round trip, nil, empty, startup failure, cancellation and replay across activity recreation without duplicate work                                             |
 

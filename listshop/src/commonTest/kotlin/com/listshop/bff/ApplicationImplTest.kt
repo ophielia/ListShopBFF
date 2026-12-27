@@ -21,6 +21,9 @@ import kotlin.test.*
 @OptIn(ExperimentalCoroutinesApi::class)
 class ApplicationImplTest {
     private lateinit var sessions: SessionScopeManager
+    private val analytics = initDummyAnalytics(object : Analytics {
+        override fun sendEvent(eventName: String, eventArgs: Map<String, Any>) = Unit
+    })
     private val store = ApplicationStateStore()
     private val trees = TagTreeStore()
     private val session = mock<SessionService>()
@@ -53,7 +56,7 @@ class ApplicationImplTest {
             ListSession(null, null, selectedId, null, null, null)
         }
         everySuspend { lists.retrieveLocalList() } calls { local }
-        everySuspend { sync.checkClientApiCompatibility() } calls { true }
+        everySuspend { sync.checkClientApiCompatibility() } calls { CompatibilityCheckResult.Compatible }
         everySuspend { sync.isProvisioned() } calls { referenceDataPresent }
         everySuspend { sync.refreshLookupData() } calls { Unit }
         everySuspend { lists.fetchCurrentList() } calls {
@@ -87,14 +90,15 @@ class ApplicationImplTest {
             syncService,
             tags,
             listService,
-            environment
+            environment,
+            analytics
         )
     }
 
     @Test
     fun unavailableServerSkipsCompatibilityAndUsesLocalData() = runTest {
         val noRequests = object : SyncService by sync {
-            override suspend fun checkClientApiCompatibility(): Boolean = error("Unexpected version request")
+            override suspend fun checkClientApiCompatibility(): CompatibilityCheckResult = error("Unexpected version request")
         }
         val app = application(this, syncService = noRequests) { false }
         val saved = ShoppingList.empty()
@@ -133,9 +137,9 @@ class ApplicationImplTest {
     fun retryAfterUnreachableServerChecksCompatibilityAgain() = runTest {
         var checks = 0
         val delayedSync = object : SyncService by sync {
-            override suspend fun checkClientApiCompatibility(): Boolean {
+            override suspend fun checkClientApiCompatibility(): CompatibilityCheckResult {
                 if (++checks == 1) awaitCancellation()
-                return true
+                return CompatibilityCheckResult.Compatible
             }
         }
         val app = application(this, syncService = delayedSync) {
@@ -223,6 +227,29 @@ class ApplicationImplTest {
         assertEquals(InitializationState.Initializing, app.state.value.initialization)
         gate.complete(Unit)
         advanceUntilIdle()
+        assertEquals(InitializationState.Ready, app.state.value.initialization)
+    }
+
+    @Test
+    fun startupIsReadyBeforePendingSelectionFails() = runTest {
+        val saved = ShoppingList.empty().copy(externalId = "111")
+        val response = CompletableDeferred<PendingList>()
+        val app = application(this) { false }
+        everySuspend { lists.retrieveOrCreateLocalList() } calls { saved }
+        gate.complete(Unit)
+        val selection = async(start = CoroutineStart.UNDISPATCHED) {
+            published.coordinator.select("222") { response.await() }
+        }
+        app.initialize()
+        runCurrent()
+        assertFalse(selection.isCompleted)
+        assertEquals(InitializationState.Ready, app.state.value.initialization)
+        assertSame(saved, published.currentShoppingList.value)
+
+        response.complete(PendingList(saved.copy(externalId = "333")))
+        assertFalse(selection.await())
+        advanceUntilIdle()
+        assertSame(saved, published.currentShoppingList.value)
         assertEquals(InitializationState.Ready, app.state.value.initialization)
     }
 
@@ -420,9 +447,6 @@ class ApplicationImplTest {
         val users = mock<UserService>()
         everySuspend { users.logoutUser(true) } calls { userState = UserSessionState.UserLoggedOut }
         everySuspend { sync.syncLookupData(ConnectionStatus.Offline) } calls { TagTree() }
-        val analytics = initDummyAnalytics(object : Analytics {
-            override fun sendEvent(eventName: String, eventArgs: Map<String, Any>) = Unit
-        })
         try {
             assertEquals(1, requests)
             Logout(ConnectionStatus.Offline, users, sync, sessions, published, trees, analytics).process()

@@ -29,7 +29,7 @@ internal class ApplicationImpl(
     private val syncService: SyncService,
     private val tagService: TagService,
     private val listService: ListService,
-    private val environment: EnvironmentImpl
+    private val environment: EnvironmentImpl,
     private val analyticsHandle: AnalyticsHandle
 ) : Application {
 
@@ -56,23 +56,25 @@ internal class ApplicationImpl(
     }
 
     private suspend fun initializeApplication(): InitializationState {
-        val snapshot = listStore.coordinator.snapshot()
-        val compatibility = checkStartupCompatibility()
-        if (compatibility != null && !compatibility) return InitializationState.Failed(InitializationFailure.UpgradeRequired)
+        val snapshot = listStore.coordinator.committedSnapshot()
+        val online = when (checkStartupCompatibility()) {
+            CompatibilityCheckResult.Compatible -> true
+            CompatibilityCheckResult.Unknown -> false
+            CompatibilityCheckResult.Incompatible ->
+                return InitializationState.Failed(InitializationFailure.UpgradeRequired)
+        }
 
         return sessionScopeManager.execute {
             initializeSession()
-
-            initializeData(snapshot, online = compatibility == true)
+            initializeData(snapshot, online)
             InitializationState.Ready
         }
-
     }
 
-    private suspend fun checkStartupCompatibility(): Boolean? {
-        val compatible = try {
+    private suspend fun checkStartupCompatibility(): CompatibilityCheckResult {
+        val result = try {
             withTimeoutOrNull(5_000.milliseconds) {
-                if (!environment.checkAtStartup()) return@withTimeoutOrNull null
+                if (!environment.checkAtStartup()) return@withTimeoutOrNull CompatibilityCheckResult.Unknown
                 syncService.checkClientApiCompatibility()
             }
         } catch (e: HttpClientException) {
@@ -81,8 +83,9 @@ internal class ApplicationImpl(
         } catch (e: ServerErrorException) {
             null
         }
-        if (compatible == null) environment.reportUnreachable()
-        return compatible.takeIf { state.value.connectivity == ConnectivityState.Online }
+        if (result == null) environment.reportUnreachable()
+        return result.takeIf { state.value.connectivity == ConnectivityState.Online }
+            ?: CompatibilityCheckResult.Unknown
     }
 
     private suspend fun initializeSession() {
@@ -97,7 +100,7 @@ internal class ApplicationImpl(
         applicationStateStore.updateAuthenticationState(authenticationState)
     }
 
-    private suspend fun initializeData(snapshot: CurrentListCoordinator.Snapshot?, online: Boolean) = coroutineScope {
+    private suspend fun initializeData(snapshot: CurrentListCoordinator.Snapshot, online: Boolean) = coroutineScope {
         // Fetch in parallel with provisioning, but defer all local writes until setup succeeds.
         val remote = if (online && state.value.authentication == AuthenticationState.Authenticated) {
             async { coordinator.loadOnlineList() }

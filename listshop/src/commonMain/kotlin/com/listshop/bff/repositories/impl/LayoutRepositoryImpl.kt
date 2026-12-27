@@ -37,7 +37,7 @@ class LayoutRepositoryImpl(
     }
 
     private fun layoutsInvalid(layouts: List<ApiLayout>): Boolean {
-        return layouts.any { it.categories.size > 0 }
+        return layouts.none { it.categories.isNotEmpty() }
     }
 
     private fun insertLayoutCategory(layoutId: String, cat: ApiLayoutCategory) {

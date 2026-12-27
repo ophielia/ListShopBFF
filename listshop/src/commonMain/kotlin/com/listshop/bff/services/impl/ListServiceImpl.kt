@@ -123,7 +123,7 @@ internal class ListServiceImpl(
 
     override suspend fun retrieveOrCreateLocalList(): ShoppingList? = withContext(Dispatchers.Default) {
         var local: ShoppingList? = null
-        val snapshot = coordinator.snapshot()
+        val snapshot = coordinator.committedSnapshot()
         coordinator.commit(snapshot) {
             local = listRepo.retrieveLocalList() ?: listRepo.createAndSaveLocalList()
         }

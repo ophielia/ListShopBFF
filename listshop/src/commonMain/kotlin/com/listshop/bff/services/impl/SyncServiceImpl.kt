@@ -22,7 +22,7 @@ class SyncServiceImpl internal constructor(
 ) : SyncService {
 
 
-    override suspend fun checkClientApiCompatibility(): Boolean = withContext(Dispatchers.Default) {
+    override suspend fun checkClientApiCompatibility(): CompatibilityCheckResult = withContext(Dispatchers.Default) {
         val currentVersionString = appInfo.clientVersion ?: "0"
 
         // get the required version
@@ -34,8 +34,9 @@ class SyncServiceImpl internal constructor(
         if (!compatible) {
             val message = "Current version $currentVersionString, Required Version $requiredVersionString"
             analyticsHandle.error(message)
+            return@withContext CompatibilityCheckResult.Incompatible
         }
-        return@withContext compatible
+        return@withContext CompatibilityCheckResult.Compatible
 
     }
 

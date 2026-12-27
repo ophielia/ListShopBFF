@@ -42,6 +42,12 @@ enum class AuthenticationState {
     Anonymous, Authenticated, LoggedOut, SessionInvalidated
 }
 
+enum class CompatibilityCheckResult {
+    Compatible,
+    Incompatible,
+    Unknown
+}
+
 sealed interface SynchronizationState {
     data object Idle : SynchronizationState
     data object Pending : SynchronizationState

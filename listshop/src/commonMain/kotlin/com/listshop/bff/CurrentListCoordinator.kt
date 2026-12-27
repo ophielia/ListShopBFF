@@ -17,7 +17,8 @@ internal class PendingList(val list: ShoppingList, val persist: suspend () -> Un
 /**
  * Coordinates explicit list selections with startup and background refreshes for one [ShoppingListStore].
  *
- * Each [select] invalidates earlier requests, even when selecting the same list again.
+ * Each [select] supersedes earlier explicit selections, even for the same list ID.
+ * Only a successful selection or [clear] invalidates the committed generation.
  * Background work captures a [snapshot] before fetching and passes it to [commit] or [publish].
  * Fetches can overlap. The mutex keeps the identity check and the resulting action together
  * so a new selection cannot register between persistence and publication.
@@ -28,7 +29,7 @@ internal class CurrentListCoordinator(private val store: ShoppingListStore) {
 
     private val mutex = Mutex()
     private var generation = Snapshot()
-    private var selecting = false
+    private var pendingSelection: Snapshot? = null
 
     /**
      * Registers an explicit selection before calling [fetch] outside the mutex.
@@ -40,38 +41,41 @@ internal class CurrentListCoordinator(private val store: ShoppingListStore) {
      */
     suspend fun select(id: String, fetch: suspend () -> PendingList): Boolean {
         val request = Snapshot()
-        mutex.withLock {
-            generation = request
-            selecting = true
-        }
+        mutex.withLock { pendingSelection = request }
         try {
             val result = fetch()
             if (result.list.externalId != id) return false
-            return publish(request, result)
+            return mutex.withLock {
+                currentCoroutineContext().ensureActive()
+                if (pendingSelection !== request) return@withLock false
+
+                result.persist()
+                store.publish(result.list)
+
+                generation = request
+                pendingSelection = null
+                true
+            }
         } finally {
             // A cancelled or superseded selection must never release a newer selection.
             withContext(NonCancellable) {
                 mutex.withLock {
-                    if (generation === request) selecting = false
+                    if (pendingSelection === request) pendingSelection = null
                 }
             }
         }
     }
 
-    /**
-     * Returns the current generation for background work, or null during an explicit selection.
-     *
-     * [generation] always holds a [Snapshot]. While [selecting] is true, the stored list ID
-     * may still belong to the previous selection. Returning null prevents work started in
-     * that interval from committing, even if it finishes after the selection completes.
-     */
-    suspend fun snapshot(): Snapshot? = mutex.withLock { if (selecting) null else generation }
+    /** Ordinary refreshes skip fetching while a selection is pending. */
+    suspend fun snapshot(): Snapshot? = mutex.withLock { if (pendingSelection == null) generation else null }
+
+    /** Startup and local reads can use the committed generation while a selection is fetching. */
+    suspend fun committedSnapshot(): Snapshot = mutex.withLock { generation }
 
     /**
-     * Runs [action] under the mutex if [snapshot] is still current. For example, an action
-     * can read the local list and create one only if none exists.
-     * Returns false without running [action] for a null or superseded snapshot.
-     * Keep network calls outside [action] and avoid re-entering this coordinator from it.
+     * Runs [action] under the mutex if [snapshot] still identifies the committed generation.
+     * Startup can publish while a selection is fetching. If the selection commits first,
+     * its new generation makes the startup snapshot stale and the action is skipped.
      */
     suspend fun commit(snapshot: Snapshot?, action: suspend () -> Unit): Boolean = mutex.withLock {
         currentCoroutineContext().ensureActive()
@@ -92,7 +96,7 @@ internal class CurrentListCoordinator(private val store: ShoppingListStore) {
     /** Invalidates outstanding requests and publishes null. Leaves local storage unchanged. */
     suspend fun clear() = mutex.withLock {
         generation = Snapshot()
-        selecting = false
+        pendingSelection = null
         store.publish(null)
     }
 }

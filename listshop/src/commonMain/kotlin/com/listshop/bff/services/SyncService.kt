@@ -4,7 +4,7 @@ import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.state.ConnectionStatus
 
 interface SyncService {
-    suspend fun checkClientApiCompatibility(): Boolean
+    suspend fun checkClientApiCompatibility(): CompatibilityCheckResult
     suspend fun checkApiCompatibility(connectionStatus: ConnectionStatus): Boolean
     suspend fun getClientRequiredVersion(connectionStatus: ConnectionStatus): String
     suspend fun refreshLookupData()

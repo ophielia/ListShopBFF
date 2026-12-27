@@ -1,6 +1,7 @@
 package com.listshop.bff.repositories.impl
 
 import com.listshop.bff.data.model.Tag
+import com.listshop.bff.data.model.TagType
 import com.listshop.bff.data.remote.ApiTag
 import com.listshop.bff.db.ListshopDb
 import com.listshop.bff.db.TagEntity
@@ -45,7 +46,7 @@ class TagRepositoryImpl(
     }
 
     override suspend fun replaceTagsLocally(apiTags: List<ApiTag>) {
-        if (apiTags.isEmpty()) return
+        if (apiTags.isEmpty() || tagsAreInvalid(apiTags)) return
         dbRef.transaction {
             clearAllTags()
             apiTags.forEach { tag ->
@@ -56,6 +57,11 @@ class TagRepositoryImpl(
             }
         }
     }
+
+    private fun tagsAreInvalid(apiTags: List<ApiTag>): Boolean =
+        apiTags
+            .none {it.tagType == TagType.INGREDIENT.display }
+
 
 
     override suspend fun findTagsByTypes(typesForTreeAsStrings: List<String>): List<TagEntity> {

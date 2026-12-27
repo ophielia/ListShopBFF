@@ -15,6 +15,41 @@ class CurrentListCoordinatorTest {
     private val list = ShoppingList.empty().copy(externalId = "111")
 
     @Test
+    fun startupCanCommitDuringFetchButCannotOverwriteSuccessfulSelection() = runTest {
+        val snapshot = coordinator.committedSnapshot()
+        val response = CompletableDeferred<PendingList>()
+        val selection = async(start = CoroutineStart.UNDISPATCHED) {
+            coordinator.select("111") { response.await() }
+        }
+        val startup = list.copy(externalId = "222")
+        var saved: ShoppingList? = null
+        assertTrue(coordinator.publish(snapshot, PendingList(startup) { saved = startup }))
+        assertSame(startup, saved)
+        assertSame(startup, store.currentShoppingList.value)
+        assertFalse(selection.isCompleted)
+
+        response.complete(PendingList(list) { saved = list })
+        assertTrue(selection.await())
+        assertFalse(coordinator.commit(snapshot) { fail("Stale result was committed") })
+        assertSame(list, saved)
+        assertSame(list, store.currentShoppingList.value)
+    }
+
+    @Test
+    fun clearInvalidatesBothStartupAndPendingSelection() = runTest {
+        val response = CompletableDeferred<PendingList>()
+        val selection = async(start = CoroutineStart.UNDISPATCHED) {
+            coordinator.select("111") { response.await() }
+        }
+        val snapshot = coordinator.committedSnapshot()
+        coordinator.clear()
+        assertFalse(coordinator.publish(snapshot, PendingList(list)))
+        response.complete(PendingList(list))
+        assertFalse(selection.await())
+        assertNull(store.currentShoppingList.value)
+    }
+
+    @Test
     fun repeatedSelectionOfSameIdRejectsOlderContents() = runTest {
         val delayed = CompletableDeferred<PendingList>()
         val first = async(start = CoroutineStart.UNDISPATCHED) {
@@ -43,7 +78,7 @@ class CurrentListCoordinatorTest {
     }
 
     @Test
-    fun cancelledSelectionReleasesCoordinatorWithoutRevivingStaleWork() = runTest {
+    fun cancelledSelectionPreservesCommittedGeneration() = runTest {
         val before = assertNotNull(coordinator.snapshot())
         val pending = async(start = CoroutineStart.UNDISPATCHED) {
             coordinator.select("111") { awaitCancellation() }
@@ -51,7 +86,7 @@ class CurrentListCoordinatorTest {
         val during = coordinator.snapshot()
         assertNull(during)
         pending.cancelAndJoin()
-        assertFalse(coordinator.commit(before) { fail("Earlier work was accepted") })
+        assertSame(before, coordinator.snapshot())
         assertFalse(coordinator.commit(during) { fail("Work started during selection was accepted") })
         assertTrue(coordinator.publish(coordinator.snapshot(), PendingList(list)))
         assertSame(list, store.currentShoppingList.value)
