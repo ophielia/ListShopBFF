@@ -44,6 +44,7 @@ data class LegacyBFFError(
 
         private fun handleApiException(exception: ApiException): LegacyBFFError {
             val subtype = when (exception) {
+                is NotFoundException -> BFFErrorSubtype.DATA_NOT_FOUND
                 is BadRequestException -> BFFErrorSubtype.BAD_REQUEST
                 is ServerErrorException -> BFFErrorSubtype.SERVER_ERROR
                 is UnknownApiException -> BFFErrorSubtype.UNKNOWN

@@ -130,7 +130,6 @@ class UpdateListTest {
 
         val connectionStatus = ConnectionStatus.Online
 
-        // create list succeeds
         val testDispatcher = TestDispatcherBuilder("listmanagement/updateList")
             .withConfigFile("updateListFailure.json")
             .build()
@@ -143,7 +142,7 @@ class UpdateListTest {
         val error = result.error
         assertNotNull(error)
         assertEquals(BFFErrorType.API, error?.type)
-        assertEquals(BFFErrorSubtype.BAD_REQUEST, error?.subType)
+        assertEquals(BFFErrorSubtype.DATA_NOT_FOUND, error?.subType)
     }
 
     @Test

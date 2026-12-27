@@ -179,7 +179,6 @@ class SelectListForEditTest {
 
         val connectionStatus = ConnectionStatus.Online
 
-        // create list succeeds
         val testDispatcher = TestDispatcherBuilder("listmanagement/selectList")
             .withConfigFile("selectListFailure.json")
             .build()
@@ -192,7 +191,7 @@ class SelectListForEditTest {
         val error = result.error
         assertNotNull(error)
         assertEquals(BFFErrorType.API, error?.type)
-        assertEquals(BFFErrorSubtype.BAD_REQUEST, error?.subType)
+        assertEquals(BFFErrorSubtype.DATA_NOT_FOUND, error?.subType)
     }
 
     @Test

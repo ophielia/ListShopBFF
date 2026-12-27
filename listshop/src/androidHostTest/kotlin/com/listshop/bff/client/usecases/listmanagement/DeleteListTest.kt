@@ -103,7 +103,6 @@ class DeleteListTest {
 
         val connectionStatus = ConnectionStatus.Online
 
-        // create list succeeds
         val testDispatcher = TestDispatcherBuilder("listmanagement/deleteList")
             .withConfigFile("deleteListFailure.json")
             .build()
@@ -116,7 +115,7 @@ class DeleteListTest {
         val error = result.error
         assertNotNull(error)
         assertEquals(BFFErrorType.API, error?.type)
-        assertEquals(BFFErrorSubtype.BAD_REQUEST, error?.subType)
+        assertEquals(BFFErrorSubtype.DATA_NOT_FOUND, error?.subType)
     }
 
     @Test

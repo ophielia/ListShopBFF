@@ -154,6 +154,46 @@ class ProvisioningLifecycleTest {
         assertNotNull(sdk.observables.tagTree.value)
     }
 
+    @Test
+    fun serviceUnavailableDoesNotReplaceCurrentListWithMostRecent() = runBlocking {
+        assertRefreshFailurePreservesSelection(503, BFFErrorSubtype.SERVER_ERROR)
+    }
+
+    @Test
+    fun badRequestDoesNotTreatCurrentListAsMissing() = runBlocking {
+        assertRefreshFailurePreservesSelection(400, BFFErrorSubtype.BAD_REQUEST)
+    }
+
+    private suspend fun assertRefreshFailurePreservesSelection(status: Int, expected: BFFErrorSubtype) {
+        prepareAccount()
+        server.enqueue(listResponse("111"))
+        server.enqueue(MockResponse().setResponseCode(status))
+        // A mistaken fallback would receive a valid replacement instead of timing out.
+        server.enqueue(listResponse("222"))
+        assertIs<LegacyBFFResult.Success<*>>(sdk.listUCP.setCurrentList("111"))
+        val before = assertNotNull(sdk.observables.currentShoppingList.value)
+
+        val result = sdk.listUCP.getCurrentList(ConnectionStatus.Online)
+
+        assertRequests("/v2/shoppinglist/111", "/v2/shoppinglist/111")
+        assertEquals(2, server.requestCount, "Refresh must not request the most recent list")
+        assertEquals(expected, assertIs<LegacyBFFResult.Failure>(result).error.subType)
+        assertEquals("111", db.currentListInfo().single().serverListId)
+        assertEquals("111", db.localListId())
+        assertSame(before, sdk.observables.currentShoppingList.value)
+    }
+
+    @Test
+    fun explicitSelectionOfMissingListReportsNotFoundWithoutFallback() = runBlocking {
+        prepareAccount()
+        server.enqueue(MockResponse().setResponseCode(404))
+        server.enqueue(listResponse("222"))
+        val result = sdk.listUCP.setCurrentList("111")
+        assertEquals(BFFErrorSubtype.DATA_NOT_FOUND, assertIs<LegacyBFFResult.Failure>(result).error.subType)
+        assertEquals(1, server.requestCount)
+        assertNull(sdk.observables.currentShoppingList.value)
+    }
+
     private fun assertRequests(vararg paths: String) {
         for (path in paths) assertEquals(path, server.takeRequest(1, TimeUnit.SECONDS)?.path)
     }

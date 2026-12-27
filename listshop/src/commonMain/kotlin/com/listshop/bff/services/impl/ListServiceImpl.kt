@@ -8,6 +8,7 @@ import com.listshop.bff.data.remote.MergeItem
 import com.listshop.bff.data.remote.PostListProperties
 import com.listshop.bff.data.remote.PostShoppingList
 import com.listshop.bff.data.remote.PutMergeRequest
+import com.listshop.bff.exceptions.NotFoundException
 import com.listshop.bff.remote.ShoppingListApi
 import com.listshop.bff.repositories.ListRepository
 import com.listshop.bff.services.ListService
@@ -57,10 +58,8 @@ internal class ListServiceImpl(
             try {
                 val list = remoteApi.retrieveListById(id)
                 return@withContext if (list.externalId == id) pendingSave(list) else null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                listShopAnalytics.error("Error while retrieving server list - ${e.message}")
+            } catch (e: NotFoundException) {
+                listShopAnalytics.error("Server list - ${e.message} is not found")
             }
         }
         pendingSave(remoteApi.retrieveMostRecentList())

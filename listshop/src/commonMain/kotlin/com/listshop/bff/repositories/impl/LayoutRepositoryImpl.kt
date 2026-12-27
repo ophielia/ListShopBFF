@@ -13,7 +13,7 @@ class LayoutRepositoryImpl(
     private val dbRef: ListshopDb = listShopDatabase.db
 
     override suspend fun replaceLayoutsLocally(layouts: List<ApiLayout>) {
-        if (layouts.isEmpty()) return
+        if (layouts.isEmpty() || layoutsInvalid(layouts) ) return
         dbRef.transaction {
             clearLayouts()
             layouts.forEach { insertLayoutWithCategories(it) }
@@ -34,6 +34,10 @@ class LayoutRepositoryImpl(
             insertLayoutCategory(layout.externalId.orEmpty(), category)
         }
         insertLayout(layout)
+    }
+
+    private fun layoutsInvalid(layouts: List<ApiLayout>): Boolean {
+        return layouts.any { it.categories.size > 0 }
     }
 
     private fun insertLayoutCategory(layoutId: String, cat: ApiLayoutCategory) {

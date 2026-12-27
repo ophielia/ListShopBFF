@@ -132,7 +132,7 @@ class GetCurrentListTest {
 
         val connectionStatus = ConnectionStatus.Online
 
-        // create list succeeds
+        databaseTestHelper!!.setServerListId("12345")
         val testDispatcher = TestDispatcherBuilder("list")
             .withConfigFile("getCurrentListFailure.json")
             .build()
@@ -144,7 +144,7 @@ class GetCurrentListTest {
         assertTrue(result is LegacyBFFResult.Failure)
 
         assertEquals(BFFErrorType.API, result.error.type)
-        assertEquals(BFFErrorSubtype.BAD_REQUEST, result.error.subType)
+        assertEquals(BFFErrorSubtype.SERVER_ERROR, result.error.subType)
     }
 
     @Test

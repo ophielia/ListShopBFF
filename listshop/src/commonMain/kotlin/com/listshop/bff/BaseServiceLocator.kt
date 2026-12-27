@@ -57,7 +57,8 @@ internal abstract class BaseServiceLocator(
             sessionScopeManager = sessionScopeManager,
             syncService = syncService,
             tagService = tagService,
-            listService = listService
+            listService = listService,
+            analyticsHandle = analyticsHandle
         )
     }
 

@@ -1,5 +1,7 @@
 package com.listshop.bff.services.impl
 
+import com.listshop.analytics.AnalyticsHandle
+import com.listshop.analytics.debug
 import com.listshop.bff.ApplicationStateStore
 import com.listshop.bff.CurrentListCoordinator
 import com.listshop.bff.PendingList
@@ -28,6 +30,7 @@ internal class ApplicationImpl(
     private val tagService: TagService,
     private val listService: ListService,
     private val environment: EnvironmentImpl
+    private val analyticsHandle: AnalyticsHandle
 ) : Application {
 
     private val coordinator = SynchronizationCoordinator(applicationStateStore, sessionService, listService)
@@ -100,7 +103,11 @@ internal class ApplicationImpl(
             async { coordinator.loadOnlineList() }
         } else null
 
-        if (online) syncService.refreshLookupData()
+        try {
+            if (online) syncService.refreshLookupData()
+        } catch (e: Exception) {
+            analyticsHandle.debug("Error while refreshing lookup data")
+        }
         if (!syncService.isProvisioned()) throw NonProvisionedException("Application is not yet provisioned.")
 
         val tree = async { tagService.buildTagTree() }

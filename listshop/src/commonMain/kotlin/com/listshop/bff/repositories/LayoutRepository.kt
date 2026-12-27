@@ -10,4 +10,5 @@ interface LayoutRepository {
     suspend fun clearLayoutDataLocally()
     suspend fun saveCategoryMappingLocally(tag: ApiTag, category: ApiLayoutCategory)
     suspend fun isProvisioned(): Boolean
+
 }

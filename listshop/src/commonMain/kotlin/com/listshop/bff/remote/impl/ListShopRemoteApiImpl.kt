@@ -7,6 +7,7 @@ import com.listshop.bff.exceptions.AuthenticationException
 import com.listshop.bff.exceptions.AuthorizationException
 import com.listshop.bff.exceptions.BadRequestException
 import com.listshop.bff.exceptions.HttpClientException
+import com.listshop.bff.exceptions.NotFoundException
 import com.listshop.bff.exceptions.ServerErrorException
 import com.listshop.bff.exceptions.UnknownApiException
 import com.listshop.bff.remote.ListShopRemoteApi
@@ -225,6 +226,9 @@ internal class ListShopRemoteApiImpl(
 
         if (statusValue == 403) {
             throw AuthorizationException(message)
+        }
+        if (statusValue == 404) {
+            throw NotFoundException(message)
         }
         if (statusValue in 400..499) {
             throw BadRequestException(message)
