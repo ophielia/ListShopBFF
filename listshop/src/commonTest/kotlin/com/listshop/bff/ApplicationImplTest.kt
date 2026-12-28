@@ -82,6 +82,7 @@ class ApplicationImplTest {
         sessions = SessionScopeManager(owner)
         return ApplicationImpl(
             store,
+            ApplicationEventStore(),
             trees,
             published,
             owner,

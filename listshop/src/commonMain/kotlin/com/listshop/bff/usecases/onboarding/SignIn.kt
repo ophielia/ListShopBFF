@@ -45,13 +45,13 @@ class SignIn internal constructor(
             syncService.mergeLocalListWithServer()
 
             // get most recent list
-            val shoppingList = listService.retrieveMostRecentList()
+            listService.refreshMostRecentList()
 
-            val listOfLists = listService.retrieveListOfLists()
+            val listOfLists = emptyList<ShoppingList>()
             val wrappedLists = ListShoppingList(listOfLists)
 
             // return tag tree, list, and list of lists
-            val viewState = TransitionViewState.ListScreen(shoppingList ?: ShoppingList.empty(), wrappedLists)
+            val viewState = TransitionViewState.ListScreen( ShoppingList.empty(), wrappedLists)
             analyticsHandle.debug("SignIn - end use case")
             return LegacyBFFResult.Success(Pair(viewState, tagTree))
 

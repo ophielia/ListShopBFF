@@ -2,6 +2,7 @@ package com.listshop.bff.services.impl
 
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
+import com.listshop.bff.ApplicationEventStore
 import com.listshop.bff.ApplicationStateStore
 import com.listshop.bff.CurrentListCoordinator
 import com.listshop.bff.PendingList
@@ -21,6 +22,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 internal class ApplicationImpl(
     private val applicationStateStore: ApplicationStateStore,
+    private val eventStore: ApplicationEventStore,
     private val tagTreeStore: TagTreeStore,
     private val listStore: ShoppingListStore,
     private val sdkScope: CoroutineScope,
@@ -102,33 +104,33 @@ internal class ApplicationImpl(
 
     private suspend fun initializeData(snapshot: CurrentListCoordinator.Snapshot, online: Boolean) = coroutineScope {
         // Fetch in parallel with provisioning, but defer all local writes until setup succeeds.
-        val remote = if (online && state.value.authentication == AuthenticationState.Authenticated) {
-            async { coordinator.loadOnlineList() }
-        } else null
+            val remote = if (online && state.value.authentication == AuthenticationState.Authenticated) {
+                async { coordinator.loadOnlineList() }
+            } else null
 
-        try {
-            if (online) syncService.refreshLookupData()
-        } catch (e: Exception) {
-            analyticsHandle.debug("Error while refreshing lookup data")
-        }
-        if (!syncService.isProvisioned()) throw NonProvisionedException("Application is not yet provisioned.")
+            try {
+                if (online) syncService.refreshLookupData()
+            } catch (e: Exception) {
+                analyticsHandle.debug("Error while refreshing lookup data")
+            }
+            if (!syncService.isProvisioned()) throw NonProvisionedException("Application is not yet provisioned.")
 
-        val tree = async { tagService.buildTagTree() }
-        val pending = if (remote != null) {
-            remote.await()
-        } else {
-            listService.retrieveOrCreateLocalList()?.let { PendingList(it) }
-        }
-        if (pending != null) listStore.coordinator.publish(snapshot, pending)
+            val tree = async { tagService.buildTagTree() }
+            val pending = if (remote != null) {
+                remote.await()
+            } else {
+                listService.retrieveOrCreateLocalList()?.let { PendingList(it) }
+            }
+            if (pending != null) listStore.coordinator.publish(snapshot, pending)
 
-        val readyTree = tree.await()
-        ensureActive()
-        tagTreeStore.publish(readyTree)
+            val readyTree = tree.await()
+            ensureActive()
+            tagTreeStore.publish(readyTree)
     }
 
     override val state: StateFlow<ApplicationState>
         get() = applicationStateStore.currentApplicationState
     override val events: SharedFlow<BFFEvent>
-        get() = TODO("Not yet implemented")
+        get() = eventStore.events
 
 }

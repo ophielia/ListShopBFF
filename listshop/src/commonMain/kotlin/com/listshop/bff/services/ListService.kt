@@ -13,7 +13,8 @@ internal interface ListService {
     suspend fun retrieveOrCreateLocalList(): ShoppingList?
     suspend fun retrieveCurrentList(): ShoppingList?
 
-    suspend fun retrieveMostRecentList(): ShoppingList
+
+    suspend fun refreshMostRecentList()
     suspend fun selectCurrentList(listId: String): Boolean
     suspend fun retrieveServerListById(listId: String): ShoppingList?
     suspend fun retrieveLocalList(): ShoppingList?

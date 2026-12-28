@@ -15,6 +15,7 @@ import com.listshop.bff.data.remote.PostUserSignup
 import com.listshop.bff.exceptions.BadParameterException
 import com.listshop.bff.exceptions.LoggedOutException
 import com.listshop.bff.remote.UserApi
+import com.listshop.bff.services.AuthenticationState
 import com.listshop.bff.services.ListService
 import com.listshop.bff.services.SessionService
 import com.listshop.bff.services.TagService
@@ -31,6 +32,7 @@ class UserServiceImpl internal constructor(
     private val listService: ListService,
     private val tagService: TagService,
     private val sessionService: SessionService,
+    private val applicationStateStore: ApplicationStateStore,
     private val analyticsHandle: AnalyticsHandle
 ) : UserService {
     override suspend fun authenticateUser() = withContext(Dispatchers.Default) {
@@ -55,9 +57,11 @@ class UserServiceImpl internal constructor(
         listService.clearCurrentList()
 
         // clear token in session
+
         val userName = sessionService.currentUserSession().userName
         sessionService.clearSessionData()
         sessionService.setUserName(userName ?: "")
+        applicationStateStore.updateAuthenticationState(AuthenticationState.LoggedOut)
     }
 
     override suspend fun signInUser(userName: String, password: String) = withContext(Dispatchers.Default) {
@@ -65,10 +69,13 @@ class UserServiceImpl internal constructor(
 
         val token = remoteApi.signInUser(postLoginUser)
         analyticsHandle.listShopAnalytics.debug("the token is : " + token)
+
         // save results
+
         sessionService.setUserLastSignedInToNow()
         sessionService.setUserToken(token)
         sessionService.setUserName(userName)
+        applicationStateStore.updateAuthenticationState(AuthenticationState.Authenticated)
         // refresh user properties
         refreshUserProperties()
     }
@@ -81,8 +88,10 @@ class UserServiceImpl internal constructor(
         val token = remoteApi.signUpUser(postSignUp)
         analyticsHandle.listShopAnalytics.debug("the token is : " + token)
         // save results
+
         sessionService.setUserLastSignedInToNow()
         sessionService.setUserToken(token)
+        applicationStateStore.updateAuthenticationState(AuthenticationState.Authenticated)
         sessionService.setUserName(userName)
         sessionService.setUserCreatedOnServerToNow()
     }

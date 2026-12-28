@@ -49,6 +49,7 @@ internal abstract class BaseServiceLocator(
     val application: Application by lazy {
         ApplicationImpl(
             applicationStateStore = applicationStateStore,
+            eventStore = eventStore,
             environment = environment,
             tagTreeStore = tagTreeStore,
             listStore = shoppingListStore,
@@ -174,6 +175,7 @@ internal abstract class BaseServiceLocator(
             remoteApi = userApi,
             sessionService = sessionService,
             listService = listService,
+            applicationStateStore = applicationStateStore,
             tagService = tagService,
             analyticsHandle = analyticsHandle
         )

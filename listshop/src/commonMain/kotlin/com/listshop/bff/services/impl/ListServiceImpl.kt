@@ -43,11 +43,14 @@ internal class ListServiceImpl(
         remoteApi.getAllShoppingLists()
     }
 
-    override suspend fun retrieveMostRecentList(): ShoppingList = withContext(Dispatchers.Default) {
-        val snapshot = coordinator.snapshot()
-        val list = remoteApi.retrieveMostRecentList()
-        coordinator.commit(snapshot) { saveLocally(list) }
-        list
+    override suspend fun refreshMostRecentList() {
+        val snapshot = coordinator.snapshot() ?: return
+
+        val list = withContext(Dispatchers.Default) {
+            remoteApi.retrieveMostRecentList()
+        }
+
+        coordinator.publish(snapshot,pendingSave(list) )
     }
 
     override suspend fun retrieveCurrentList(): ShoppingList? = refresh { fetchCurrentList() }
