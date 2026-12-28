@@ -126,7 +126,6 @@ internal abstract class BaseServiceLocator(
             tagService = tagService,
             syncService = syncService,
             sdkScope = sdkScope,
-            shoppingListStore = shoppingListStore,
             tagTreeStore = tagTreeStore,
             analyticsHandle = analyticsHandle,
             listService = listService

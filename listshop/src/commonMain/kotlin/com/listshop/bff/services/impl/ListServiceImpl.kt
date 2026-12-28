@@ -163,12 +163,11 @@ internal class ListServiceImpl(
     }
 
     override suspend fun clearLocalList() = withContext(Dispatchers.Default) {
-        // pull local list
         listRepo.deleteLocalList()
     }
 
-    override suspend fun clearPublishedList() = withContext(Dispatchers.Default) {
-        coordinator.clear()
+    override suspend fun clearCurrentList() = withContext(Dispatchers.Default) {
+        coordinator.clear { listRepo.deleteLocalList() }
     }
 
     private suspend fun saveLocally(list: ShoppingList) = withContext(Dispatchers.Default) {

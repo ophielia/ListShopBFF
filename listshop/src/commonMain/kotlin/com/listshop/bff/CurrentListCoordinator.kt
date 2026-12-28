@@ -93,10 +93,11 @@ internal class CurrentListCoordinator(private val store: ShoppingListStore) {
         store.publish(pending.list)
     }
 
-    /** Invalidates outstanding requests and publishes null. Leaves local storage unchanged. */
-    suspend fun clear() = mutex.withLock {
+    /** Invalidates requests, clears persisted data when supplied and publishes null under the commit lock. */
+    suspend fun clear(clearPersisted: suspend () -> Unit = {}) = mutex.withLock {
         generation = Snapshot()
         pendingSelection = null
+        clearPersisted()
         store.publish(null)
     }
 }

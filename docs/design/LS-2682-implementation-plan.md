@@ -5,7 +5,8 @@ Phase 1 tickets created · 21 December 2026
 Deliver one breaking SDK release in five demonstrable increments. Keep existing clients on their published SDK while
 Android and iOS integrate development builds from the first increment. Keep the V2 server contract unchanged.
 The [system design](LS-2682-online-offline.md) governs behavior and the [interface guide](LS-2682-public-interfaces.md)
-governs exports and migration.
+governs exports and migration. See [current list coordination](current-list-coordination.md) for how startup,
+synchronization and explicit selection interact in the BFF.
 
 ## What the experiment settles
 

@@ -449,7 +449,7 @@ class ApplicationImplTest {
         everySuspend { sync.syncLookupData(ConnectionStatus.Offline) } calls { TagTree() }
         try {
             assertEquals(1, requests)
-            Logout(ConnectionStatus.Offline, users, sync, sessions, published, trees, analytics).process()
+            Logout(ConnectionStatus.Offline, users, sync, sessions, trees, analytics).process()
         } finally {
             release.complete(Unit)
         }

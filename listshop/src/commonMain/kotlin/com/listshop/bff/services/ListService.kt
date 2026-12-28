@@ -21,7 +21,7 @@ internal interface ListService {
 
     suspend fun retrieveListOfLists(): List<ShoppingList>
     suspend fun clearLocalList()
-    suspend fun clearPublishedList()
+    suspend fun clearCurrentList()
     suspend fun addServerList(): String
     suspend fun deleteList(listIdToDelete: String)
     suspend fun updateListProperties(listId: String, listName: String, starterList: Boolean?)

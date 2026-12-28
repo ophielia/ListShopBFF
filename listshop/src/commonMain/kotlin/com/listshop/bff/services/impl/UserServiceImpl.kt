@@ -52,9 +52,7 @@ class UserServiceImpl internal constructor(
         // Keep shared tags available even if the post-logout refresh fails.
         tagService.clearUserTags()
 
-        // remove  lists
-        listService.clearLocalList()
-        listService.clearPublishedList()
+        listService.clearCurrentList()
 
         // clear token in session
         val userName = sessionService.currentUserSession().userName

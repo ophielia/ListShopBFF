@@ -1,9 +1,7 @@
 package com.listshop.bff.ucp
 
 import com.listshop.analytics.AnalyticsHandle
-import com.listshop.bff.ApplicationStateStore
 import com.listshop.bff.SessionScopeManager
-import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.TagTreeStore
 import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ShoppingListTag
@@ -17,7 +15,6 @@ class DashboardUCP internal constructor(
     private val userService: UserService,
     private val tagService: TagService,
     private val syncService: SyncService,
-    private val shoppingListStore: ShoppingListStore,
     private val tagTreeStore: TagTreeStore,
     private val sessionScopeManager: SessionScopeManager,
     private val sdkScope: CoroutineScope,
@@ -28,7 +25,7 @@ class DashboardUCP internal constructor(
     suspend fun logout(
         connectionStatus: ConnectionStatus
     ): LegacyBFFResult<TagTree> {
-        val useCase = Logout(connectionStatus, userService, syncService, sessionScopeManager, shoppingListStore  ,tagTreeStore, analyticsHandle)
+        val useCase = Logout(connectionStatus, userService, syncService, sessionScopeManager, tagTreeStore, analyticsHandle)
         return sdkScope.async { useCase.process() }.await()
     }
 

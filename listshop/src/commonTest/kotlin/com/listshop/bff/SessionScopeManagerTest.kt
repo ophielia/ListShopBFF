@@ -83,7 +83,7 @@ class SessionScopeManagerTest {
             override fun sendEvent(eventName: String, eventArgs: Map<String, Any>) = Unit
         })
         val dashboard = DashboardUCP(
-            users, mock<TagService>(), sync, ShoppingListStore(), TagTreeStore(),
+            users, mock<TagService>(), sync, TagTreeStore(),
             sessions, backgroundScope, mock<ListService>(), analytics
         )
         val previous = backgroundScope.launch { sessions.execute { awaitCancellation() } }

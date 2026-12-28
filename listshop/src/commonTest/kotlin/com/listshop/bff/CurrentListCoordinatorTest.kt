@@ -50,6 +50,28 @@ class CurrentListCoordinatorTest {
     }
 
     @Test
+    fun selectionReturningDuringDeletionCannotRestoreTheList() = runTest {
+        val previous = list.copy(externalId = "222")
+        var persisted: ShoppingList? = previous
+        store.publish(previous)
+        val response = CompletableDeferred<PendingList>()
+        val selection = async(start = CoroutineStart.UNDISPATCHED) {
+            coordinator.select("111") { response.await() }
+        }
+
+        coordinator.clear {
+            persisted = null
+            response.complete(PendingList(list) { persisted = list })
+            testScheduler.runCurrent()
+            assertFalse(selection.isCompleted, "Selection must wait for cleanup to release the lock")
+        }
+
+        assertFalse(selection.await())
+        assertNull(persisted)
+        assertNull(store.currentShoppingList.value)
+    }
+
+    @Test
     fun repeatedSelectionOfSameIdRejectsOlderContents() = runTest {
         val delayed = CompletableDeferred<PendingList>()
         val first = async(start = CoroutineStart.UNDISPATCHED) {
