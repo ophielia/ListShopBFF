@@ -184,6 +184,7 @@ internal abstract class BaseServiceLocator(
     private val syncService: SyncService by lazy {
         SyncServiceImpl(
             sessionService = sessionService,
+            applicationStateStore = applicationStateStore,
             userApi = userApi,
             tagService = tagService,
             listService = listService,

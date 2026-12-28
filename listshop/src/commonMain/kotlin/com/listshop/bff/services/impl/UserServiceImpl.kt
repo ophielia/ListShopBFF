@@ -91,9 +91,9 @@ class UserServiceImpl internal constructor(
 
         sessionService.setUserLastSignedInToNow()
         sessionService.setUserToken(token)
-        applicationStateStore.updateAuthenticationState(AuthenticationState.Authenticated)
         sessionService.setUserName(userName)
         sessionService.setUserCreatedOnServerToNow()
+        applicationStateStore.updateAuthenticationState(AuthenticationState.Authenticated)
     }
 
     override suspend fun checkUserNameTaken(userName: String): Boolean = withContext(Dispatchers.Default) {

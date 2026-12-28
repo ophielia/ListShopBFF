@@ -224,7 +224,7 @@ internal class ListShopRemoteApiImpl(
 
     override fun mapNonSuccessToException(statusValue: Int, message: String) {
 
-        if (statusValue == 403) {
+        if (statusValue == 401 || statusValue == 403) {
             throw AuthorizationException(message)
         }
         if (statusValue == 404) {

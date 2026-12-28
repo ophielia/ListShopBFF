@@ -46,8 +46,8 @@ internal class UserApiImpl(
         val response = remoteApi.postRequest(urlString, userLoginPayload)
 
         remoteApi.mapNonSuccessToException(response.status.value,
-            LoginException("login call failed with status: " + response.status.value)
-        )
+            "login call failed with status: " + response.status.value)
+
 
         val wrappedUser: ApiWrappedUser = response.body()
         return wrappedUser.user.token ?: "token"

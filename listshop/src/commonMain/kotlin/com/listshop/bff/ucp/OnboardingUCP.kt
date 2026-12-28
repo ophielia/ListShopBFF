@@ -3,6 +3,7 @@ package com.listshop.bff.ucp
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.ListShopAnalytics
 import com.listshop.bff.ShoppingListStore
+import com.listshop.bff.data.bff.BFFResult
 import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.data.state.TransitionViewState
@@ -47,11 +48,10 @@ class OnboardingUCP internal constructor(
     @Throws(Exception::class)
     suspend fun signIn(
         userName: String,
-        password: String,
-        connectionStatus: ConnectionStatus
-    ): LegacyBFFResult<Pair<TransitionViewState, TagTree>> {
+        password: String
+    ): BFFResult<Unit> {
         val useCase =
-            SignIn(userName, password, connectionStatus, userService, syncService, listService, analyticsHandle)
+            SignIn(userName, password,  userService, syncService, listService, analyticsHandle)
         return useCase.process()
     }
 

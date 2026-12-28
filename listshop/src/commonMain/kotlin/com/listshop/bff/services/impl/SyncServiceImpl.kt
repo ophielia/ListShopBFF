@@ -1,6 +1,7 @@
 package com.listshop.bff.services.impl
 
 import com.listshop.analytics.*
+import com.listshop.bff.ApplicationStateStore
 import com.listshop.bff.data.model.SemanticVersion
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.remote.ApiRequiredClientVersion
@@ -12,6 +13,7 @@ import kotlinx.coroutines.withContext
 
 class SyncServiceImpl internal constructor(
     private val sessionService: SessionService,
+    private val applicationStateStore: ApplicationStateStore,
     private val userApi: UserApi,
     private val tagService: TagService,
     private val listService: ListService,
@@ -76,7 +78,11 @@ class SyncServiceImpl internal constructor(
         }
     }
 
-    override suspend fun refreshLookupData() =
+    override suspend fun refreshLookupData() {
+        val connectionStatus = applicationStateStore.currentApplicationState.value.connectivity
+        if (connectionStatus != ConnectivityState.Online) {
+            return
+        }
         withContext(Dispatchers.Default) {
             listShopAnalytics.debug("SyncServiceImpl - Begin retrieve Mapping Information sync lookup data")
 
@@ -91,6 +97,7 @@ class SyncServiceImpl internal constructor(
             sessionService.setLookupDataLastSyncedToNow()
 
         }
+    }
 
     override suspend fun syncLookupData(connectionStatus: ConnectionStatus): TagTree =
         withContext(Dispatchers.Default) {
