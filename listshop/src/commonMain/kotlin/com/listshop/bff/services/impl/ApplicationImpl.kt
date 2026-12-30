@@ -5,12 +5,7 @@ import com.listshop.analytics.debug
 import com.listshop.bff.ApplicationEventStore
 import com.listshop.bff.ApplicationStateStore
 import com.listshop.bff.CurrentListCoordinator
-import com.listshop.bff.PendingList
-import com.listshop.bff.SessionScopeManager
-import com.listshop.bff.ShoppingListStore
-import com.listshop.bff.TagTreeStore
 import com.listshop.bff.data.bff.BFFEvent
-import com.listshop.bff.data.state.UserSessionState
 import com.listshop.bff.exceptions.HttpClientException
 import com.listshop.bff.exceptions.NonProvisionedException
 import com.listshop.bff.exceptions.ServerErrorException
@@ -23,19 +18,13 @@ import kotlin.time.Duration.Companion.milliseconds
 internal class ApplicationImpl(
     private val applicationStateStore: ApplicationStateStore,
     private val eventStore: ApplicationEventStore,
-    private val tagTreeStore: TagTreeStore,
-    private val listStore: ShoppingListStore,
     private val sdkScope: CoroutineScope,
-    private val sessionService: SessionService,
-    private val sessionScopeManager: SessionScopeManager,
     private val syncService: SyncService,
-    private val tagService: TagService,
-    private val listService: ListService,
     private val environment: EnvironmentImpl,
+    private val listCoordinator: CurrentListCoordinator,
+    private val sessionCoordinator: SessionCoordinator,
     private val analyticsHandle: AnalyticsHandle
 ) : Application {
-
-    private val coordinator = SynchronizationCoordinator(applicationStateStore, sessionService, listService)
 
     override fun initialize() {
         if (!sdkScope.isActive || !applicationStateStore.tryStartInitialization()) return
@@ -58,7 +47,8 @@ internal class ApplicationImpl(
     }
 
     private suspend fun initializeApplication(): InitializationState {
-        val snapshot = listStore.coordinator.committedSnapshot()
+        analyticsHandle.debug("Initializing application")
+        val snapshot = listCoordinator.committedSnapshot()
         val online = when (checkStartupCompatibility()) {
             CompatibilityCheckResult.Compatible -> true
             CompatibilityCheckResult.Unknown -> false
@@ -66,11 +56,8 @@ internal class ApplicationImpl(
                 return InitializationState.Failed(InitializationFailure.UpgradeRequired)
         }
 
-        return sessionScopeManager.execute {
-            initializeSession()
-            initializeData(snapshot, online)
-            InitializationState.Ready
-        }
+        sessionCoordinator.restoreSession(snapshot, online)
+        return InitializationState.Ready
     }
 
     private suspend fun checkStartupCompatibility(): CompatibilityCheckResult {
@@ -88,44 +75,6 @@ internal class ApplicationImpl(
         if (result == null) environment.reportUnreachable()
         return result.takeIf { state.value.connectivity == ConnectivityState.Online }
             ?: CompatibilityCheckResult.Unknown
-    }
-
-    private suspend fun initializeSession() {
-        sessionService.setUserLastSeenToNow()
-        val userSession = sessionService.currentUserSession()
-        val authenticationState = when (userSession.sessionState) {
-            UserSessionState.User -> AuthenticationState.Authenticated
-            UserSessionState.UserLoggedOut -> AuthenticationState.LoggedOut
-            UserSessionState.Anon, UserSessionState.AnonNoList -> AuthenticationState.Anonymous
-        }
-        currentCoroutineContext().ensureActive()
-        applicationStateStore.updateAuthenticationState(authenticationState)
-    }
-
-    private suspend fun initializeData(snapshot: CurrentListCoordinator.Snapshot, online: Boolean) = coroutineScope {
-        // Fetch in parallel with provisioning, but defer all local writes until setup succeeds.
-            val remote = if (online && state.value.authentication == AuthenticationState.Authenticated) {
-                async { coordinator.loadOnlineList() }
-            } else null
-
-            try {
-                if (online) syncService.refreshLookupData()
-            } catch (e: Exception) {
-                analyticsHandle.debug("Error while refreshing lookup data")
-            }
-            if (!syncService.isProvisioned()) throw NonProvisionedException("Application is not yet provisioned.")
-
-            val tree = async { tagService.buildTagTree() }
-            val pending = if (remote != null) {
-                remote.await()
-            } else {
-                listService.retrieveOrCreateLocalList()?.let { PendingList(it) }
-            }
-            if (pending != null) listStore.coordinator.publish(snapshot, pending)
-
-            val readyTree = tree.await()
-            ensureActive()
-            tagTreeStore.publish(readyTree)
     }
 
     override val state: StateFlow<ApplicationState>

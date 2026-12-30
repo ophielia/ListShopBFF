@@ -80,6 +80,15 @@ class UserServiceImpl internal constructor(
         refreshUserProperties()
     }
 
+    override suspend fun signIn(userName: String, password: String): String = withContext(Dispatchers.Default) {
+        val postLoginUser = prepareUserSigninObject(userName, password)
+
+        val token =  remoteApi.signInUser(postLoginUser)
+        analyticsHandle.listShopAnalytics.debug("User is logged in with token starting with {token.substring(0, 5)}")
+        return@withContext token
+
+    }
+
     override suspend fun signUpUser(userName: String, password: String) = withContext(Dispatchers.Default) {
         val postSignupUser = prepareUserObject(userName, password)
         val postDeviceInfo = buildDeviceInfo()

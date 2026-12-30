@@ -51,14 +51,10 @@ internal abstract class BaseServiceLocator(
             applicationStateStore = applicationStateStore,
             eventStore = eventStore,
             environment = environment,
-            tagTreeStore = tagTreeStore,
-            listStore = shoppingListStore,
             sdkScope = sdkScope,
-            sessionService = sessionService,
-            sessionScopeManager = sessionScopeManager,
             syncService = syncService,
-            tagService = tagService,
-            listService = listService,
+            listCoordinator = shoppingListStore.coordinator,
+            sessionCoordinator = sessionCoordinator,
             analyticsHandle = analyticsHandle
         )
     }
@@ -70,6 +66,20 @@ internal abstract class BaseServiceLocator(
     private val shoppingListStore = ShoppingListStore()
     private val tagTreeStore = TagTreeStore()
     val observables: Observables = ObservablesImpl(shoppingListStore, tagTreeStore)
+    val sessionCoordinator: SessionCoordinator by lazy {
+        SessionCoordinatorImpl(
+            sessionScopeManager = sessionScopeManager,
+            appStateStore = applicationStateStore,
+            userService = userService,
+            sessionService = sessionService,
+            syncService = syncService,
+            tagService = tagService,
+            tagTreeStore = tagTreeStore,
+            listService = listService,
+            listStore = shoppingListStore,
+            analyticsHandle = analyticsHandle
+        )
+    }
 
     override val tagUCP: TagUCP by lazy {
         TagUCP(

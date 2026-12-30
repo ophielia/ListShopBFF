@@ -10,6 +10,7 @@ import com.listshop.bff.exceptions.NonProvisionedException
 import com.listshop.bff.services.*
 import com.listshop.bff.services.impl.ApplicationImpl
 import com.listshop.bff.services.impl.EnvironmentImpl
+import com.listshop.bff.services.impl.SessionCoordinatorImpl
 import com.listshop.bff.usecases.dashboard.Logout
 import dev.mokkery.answering.calls
 import dev.mokkery.everySuspend
@@ -24,10 +25,12 @@ class ApplicationImplTest {
     private val analytics = initDummyAnalytics(object : Analytics {
         override fun sendEvent(eventName: String, eventArgs: Map<String, Any>) = Unit
     })
+    private lateinit var sessionCoordinator: SessionCoordinator
     private val store = ApplicationStateStore()
     private val trees = TagTreeStore()
     private val session = mock<SessionService>()
     private val sync = mock<SyncService>()
+    private val users = mock<UserService>()
     private val lists = mock<ListService>()
     private val published = ShoppingListStore()
     private var local: ShoppingList? = null
@@ -80,26 +83,35 @@ class ApplicationImplTest {
         val owner =
             if (scope === this) CoroutineScope(coroutineContext + SupervisorJob(backgroundScope.coroutineContext.job)) else scope
         sessions = SessionScopeManager(owner)
+        sessionCoordinator = SessionCoordinatorImpl(
+            sessionScopeManager = sessions,
+            appStateStore = store,
+            userService = users,
+            sessionService = session,
+            syncService = syncService,
+            tagService = tags,
+            tagTreeStore = trees,
+            listService = lists,
+            listStore = published,
+            analyticsHandle = analytics
+        )
         return ApplicationImpl(
-            store,
-            ApplicationEventStore(),
-            trees,
-            published,
-            owner,
-            session,
-            sessions,
-            syncService,
-            tags,
-            listService,
-            environment,
-            analytics
+            applicationStateStore = store,
+            eventStore = ApplicationEventStore(),
+            sdkScope = owner,
+            syncService = syncService,
+            environment = environment,
+            listCoordinator = published.coordinator,
+            sessionCoordinator = sessionCoordinator,
+            analyticsHandle = analytics
         )
     }
 
     @Test
     fun unavailableServerSkipsCompatibilityAndUsesLocalData() = runTest {
         val noRequests = object : SyncService by sync {
-            override suspend fun checkClientApiCompatibility(): CompatibilityCheckResult = error("Unexpected version request")
+            override suspend fun checkClientApiCompatibility(): CompatibilityCheckResult =
+                error("Unexpected version request")
         }
         val app = application(this, syncService = noRequests) { false }
         val saved = ShoppingList.empty()
@@ -259,6 +271,26 @@ class ApplicationImplTest {
 
     @Test
     fun startupCannotReplaceInFlightSelection() = runTest { overlap(selectionFirst = true) }
+
+    @Test
+    fun selectionDuringCompatibilityCheckWinsAgainstStartup() = runTest {
+        val chosen = ShoppingList.empty().copy(externalId = "222")
+        val compatibility = object : SyncService by sync {
+            override suspend fun checkClientApiCompatibility(): CompatibilityCheckResult {
+                assertTrue(published.coordinator.select("222") { PendingList(chosen) })
+                return CompatibilityCheckResult.Compatible
+            }
+        }
+        val app = application(this, syncService = compatibility)
+        everySuspend { lists.fetchCurrentList() } calls {
+            PendingList(ShoppingList.empty().copy(externalId = "111")) { error("Stale startup write") }
+        }
+        gate.complete(Unit)
+        app.initialize()
+        advanceUntilIdle()
+        assertEquals(InitializationState.Ready, app.state.value.initialization)
+        assertSame(chosen, published.currentShoppingList.value)
+    }
 
     private suspend fun TestScope.overlap(selectionFirst: Boolean) {
         val response = CompletableDeferred<Unit>()
@@ -445,7 +477,6 @@ class ApplicationImplTest {
         gate.complete(Unit)
         app.initialize()
         runCurrent()
-        val users = mock<UserService>()
         everySuspend { users.logoutUser(true) } calls { userState = UserSessionState.UserLoggedOut }
         everySuspend { sync.syncLookupData(ConnectionStatus.Offline) } calls { TagTree() }
         try {

@@ -316,7 +316,8 @@ required while online, return to `ResolutionRequired` with the applicable choice
 
 HTTP 500 without pending edits returns to `Idle` and produces a transient refresh warning. If connectivity is lost while
 awaiting a decision, transition from `ResolutionRequired` to `Pending`. Preserve the unresolved decision internally
-across restarts. Clear the active prompt and restore local editing through the corresponding capability update. The
+across restarts, except for the [anonymous sign-in decision](#signing-in-with-an-anonymous-list).
+Clear the active prompt and restore local editing through the corresponding capability update. The
 client dismisses the dialog. After confirmed recovery, reassess the applicable choices before any automatic merge.
 Return to `ResolutionRequired` with the updated prompt while a decision is still required.
 
@@ -466,6 +467,11 @@ into the account’s current list. Offer exactly two choices.
   contents until creation succeeds and make the new list current.
 - **Discard local list** discards the anonymous contents and loads the account’s current list.
 
+**Accepted MVP limitation.** If the shopper closes the app or the OS terminates it before the shopper chooses
+either option, the app does not restore the prompt on restart. Normal signed-in startup may replace the anonymous
+contents with the account’s current list, losing the local changes. Never merge those contents into the account’s
+current list, even after restart. Losing connectivity alone does not end the decision.
+
 ### Creating an account with an anonymous list
 
 Automatically preserve the anonymous list as the new account’s first server-backed current list, including checked
@@ -582,7 +588,8 @@ from the missing-date rule.
   success. Retain edits until successful and allow retry on failure.
 
 If the original is gone, offer only discard and save as new at any age when edits are pending. Apply the same rules on
-recovery and foreground reconciliation. No postponement in the MVP. Preserve unresolved edits on exit. On connectivity
+recovery and foreground reconciliation. No postponement in the MVP. Preserve unresolved edits on exit except for the
+[anonymous sign-in decision](#signing-in-with-an-anonymous-list). On connectivity
 loss resume offline editing and ask again upon recovery. If the server may have created a new list before the response
 was lost, preserve local contents and present the decision again on reconnect. Never retry creation automatically. A
 shopper who chooses Save as a new list again may create a duplicate. This is an accepted MVP limitation. Defer
@@ -755,7 +762,7 @@ timeout from request submission.
 | AC-37 | A decision is required and the original exists                         | Explain why, show the list name and last synchronization date or unknown status. Offer Synchronize, Discard local changes or Save as a new list. No postponement.                                                              |
 | AC-38 | Original list confirmed missing with pending changes                   | At any age offer only Discard local changes and Save as a new list.                                                                                                                                                            |
 | AC-39 | Original missing and no pending changes remain                         | Load the most recently updated available list. If the server confirms none remain, create an empty local list and stay signed in.                                                                                              |
-| AC-40 | App closes or connectivity drops during a decision                     | Preserve the decision and edits across restart. On loss, publish Pending, dismiss the dialog and allow local edits. On recovery, reassess and restore ResolutionRequired before any automatic merge.                           |
+| AC-40 | App closes or connectivity drops during a decision                     | Preserve the decision and edits across restart except as described in AC-43. On connectivity loss, publish Pending, dismiss the dialog and allow local edits. On recovery, reassess and restore ResolutionRequired before any automatic merge.                           |
 | AC-41 | Connection drops before creation of a copy is confirmed                | Retain local contents and ask again on recovery. Never retry creation automatically. Manual resubmission could create a duplicate.                                                                                             |
 | AC-42 | Shopper selects Discard local changes in the mandatory decision dialog | Retrieve the replacement without a second confirmation. Discard edits only when the replacement or confirmed AC-39 fallback is ready. On connectivity failure, retain edits, resume offline editing and ask again on recovery. |
 
@@ -763,7 +770,7 @@ timeout from request submission.
 
 | ID    | Given and when                                                               | Expected outcome                                                                                                                        |
 |-------|------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| AC-43 | A shopper with a populated anonymous list signs in to an existing account    | Preserve local contents until the shopper chooses Save as a new list or Discard local list. Never merge automatically.                  |
+| AC-43 | A shopper with a populated anonymous list signs in to an existing account    | Preserve local contents while awaiting a choice. If the app terminates before a choice, restart without the prompt. Local changes may be lost. Never merge the anonymous list into the account’s current list.                  |
 | AC-44 | Shopper saves the anonymous list                                             | Create a separate list and make it current on success. Preserve local contents until creation succeeds.                                 |
 | AC-45 | Shopper discards the anonymous list                                          | Load the account’s current list.                                                                                                        |
 | AC-46 | Anonymous shopper registers a new account                                    | Automatically preserve the local list and checked states as the first server-backed list without a dialog.                              |
@@ -870,5 +877,7 @@ with no local edits.
   the [contract checks](LS-2682-public-interfaces.md#contract-checks-for-implementation).
 - **Future improvements.** Revisit editing during reconciliation, duplicate prevention, manual refresh, richer decision
   dialogs, postponement, refresh notifications and reference data freshness after the MVP.
+  Also consider preserving the [anonymous list and pending sign-in decision](#signing-in-with-an-anonymous-list)
+  across restarts so the shopper can answer “Save your shopping list?” before startup replaces any local data.
 
 Implementation planning and code changes are deferred until after this review.

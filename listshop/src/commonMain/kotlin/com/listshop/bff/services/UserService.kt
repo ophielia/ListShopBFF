@@ -5,6 +5,7 @@ interface UserService {
     suspend fun authenticateUser()
     suspend fun logoutUser(isOffline: Boolean)
     suspend fun signInUser(userName: String, password: String)
+    suspend fun signIn(userName: String, password: String): String
     suspend fun checkUserNameTaken(userName: String): Boolean
     suspend fun changePassword(originalPassword: String, newPassword: String)
     suspend fun updateUserProperty(property: String, value: String)
