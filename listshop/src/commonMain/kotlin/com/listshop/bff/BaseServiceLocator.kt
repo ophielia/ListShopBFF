@@ -37,7 +37,7 @@ internal abstract class BaseServiceLocator(
         if (readinessApi.isInitialized()) readinessApi.value.close()
     }
 
-    private val applicationStateStore = ApplicationStateStore()
+    protected val applicationStateStore = ApplicationStateStore()
     private val capabilityStateStore = CapabilityStateStore(applicationStateStore.currentApplicationState, sdkScope)
     private val eventStore = ApplicationEventStore()
     private val sessionScopeManager = SessionScopeManager(sdkScope)
@@ -115,7 +115,7 @@ internal abstract class BaseServiceLocator(
             userService = userService,
             syncService = syncService,
             shoppingListStore = shoppingListStore,
-            listShopAnalytics = listShopAnalytics,
+            sessionCoordinator = sessionCoordinator,
             analyticsHandle = analyticsHandle
         )
     }

@@ -7,6 +7,7 @@ import com.listshop.bff.data.session.UserSession
 interface SessionService {
     suspend fun currentUserSession(): UserSession
     fun currentAppInfo(): AppInfo
+    suspend fun updateSessionOnLogin(token: String, userName: String)
     suspend fun setUserToken(token: String?)
     suspend fun setUserName(name: String)
     suspend fun setUserLastSeenToNow()

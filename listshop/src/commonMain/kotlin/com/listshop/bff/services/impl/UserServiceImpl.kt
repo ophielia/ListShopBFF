@@ -208,7 +208,7 @@ class UserServiceImpl internal constructor(
         return value.subSequence(0, cutLength).toString()
     }
 
-    private suspend fun refreshUserProperties() {
+    override suspend fun refreshUserProperties() {
         val serverProperties = remoteApi.retrieveUserProperties()
         val propertyMap = serverProperties.userProperties
             .filter { it.key != null && it.value != null }

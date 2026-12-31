@@ -1,15 +1,24 @@
 package com.listshop.bff.data.bff
 
+import com.listshop.bff.exceptions.LoginBadCredentialsException
+import com.listshop.bff.exceptions.LoginServerException
+import com.listshop.bff.exceptions.RequiresOnlineException
 import com.listshop.bff.exceptions.ServerErrorException
-import kotlin.coroutines.cancellation.CancellationException
+import com.listshop.bff.exceptions.SessionInitializationException
+import kotlinx.coroutines.CancellationException
 
-internal object BFFErrorMapper {
+internal fun Exception.toBFFError(): BFFError = when (this) {
+    is CancellationException -> throw this
+    is LoginBadCredentialsException -> BFFError.Authentication(AuthenticationFailure.InvalidCredentials)
+    is LoginServerException -> BFFError.Authentication(AuthenticationFailure.ServerError)
+    is ServerErrorException -> BFFError.OperationFailed(FailureReason.ServerFailure)
+    is SessionInitializationException ->
+        BFFError.OperationFailed(FailureReason.LocalStorageUnavailable)
 
-    fun fromException(exception: Exception): BFFError =
-        when (exception) {
-            is CancellationException -> throw exception
-            is ServerErrorException ->
-                BFFError.OperationFailed(FailureReason.ServerFailure)
-            else -> BFFError.Unexpected
-        }
+    else -> BFFError.Unexpected
+}
+
+internal fun Exception.toSignInError(): BFFError = when (this) {
+    is RequiresOnlineException -> BFFError.Authentication(AuthenticationFailure.Offline)
+    else -> toBFFError()
 }

@@ -879,5 +879,17 @@ with no local edits.
   dialogs, postponement, refresh notifications and reference data freshness after the MVP.
   Also consider preserving the [anonymous list and pending sign-in decision](#signing-in-with-an-anonymous-list)
   across restarts so the shopper can answer “Save your shopping list?” before startup replaces any local data.
+  - **Application readiness.** After the online/offline work is complete, consider exposing a `ReadinessState`
+    through `ApplicationStateStore` alongside authentication and connectivity. Once authentication succeeds and
+    the local session is established, `SignIn` would return `BFFResult.Success(Unit)` even if a subsequent data
+    load fails. `SessionCoordinator` would use the same readiness rules for sign-in and session restoration.
+    - Start at `NotInitialized`, move to `Loading` during initial setup and publish `Ready` when setup succeeds.
+    - Use `Degraded` when the shopper can continue with limited functionality, for example when user properties
+      are unavailable and only features that depend on them need to be withheld.
+    - Use `Unavailable` when essential data is missing, for example if initial provisioning fails and there is
+      no usable local data. Explain the interruption and offer a retry without asking the shopper to sign in again.
+
+    Many failures may require a server-side fix. The coordinator could retry failed loads automatically with
+    backoff and update readiness when service recovers, without requiring the shopper to take action.
 
 Implementation planning and code changes are deferred until after this review.

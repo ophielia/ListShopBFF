@@ -54,6 +54,19 @@ class SessionServiceImpl internal constructor(
         }
     }
 
+    override suspend fun updateSessionOnLogin(token: String, userName: String) = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val userInfo = getUserInfo()
+            val now = Clock.System.now()
+            userInfo.userToken = token
+            userInfo.userLastSeen = now.toString()
+            userInfo.userLastSignedIn = now.toString()
+            userInfo.userName = userName
+            updateUserInfo(userInfo)
+            refreshOrInitializeUserSession()
+        }
+    }
+
     private fun getOrCreateDishMemoryInternal(): DishSessionMemory {
         if (_dishSessionMemory == null) {
             _dishSessionMemory = DishSessionMemory()

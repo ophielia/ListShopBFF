@@ -9,8 +9,16 @@ import com.listshop.bff.SessionScopeManager
 import com.listshop.bff.ShoppingListStore
 import com.listshop.bff.TagTreeStore
 import com.listshop.bff.data.state.UserSessionState
+import com.listshop.bff.exceptions.AuthenticationException
+import com.listshop.bff.exceptions.AuthorizationException
+import com.listshop.bff.exceptions.LoginBadCredentialsException
+import com.listshop.bff.exceptions.LoginException
+import com.listshop.bff.exceptions.LoginServerException
 import com.listshop.bff.exceptions.NonProvisionedException
 import com.listshop.bff.exceptions.RequiresOnlineException
+import com.listshop.bff.exceptions.ServerErrorException
+import com.listshop.bff.exceptions.SessionInitializationException
+import com.listshop.bff.exceptions.SessionLoadDataException
 import com.listshop.bff.services.AuthenticationState
 import com.listshop.bff.services.ConnectivityState
 import com.listshop.bff.services.ListService
@@ -19,6 +27,7 @@ import com.listshop.bff.services.SessionService
 import com.listshop.bff.services.SyncService
 import com.listshop.bff.services.TagService
 import com.listshop.bff.services.UserService
+import io.ktor.utils.io.CancellationException
 import kotlinx.coroutines.*
 
 internal class SessionCoordinatorImpl(
@@ -66,28 +75,50 @@ internal class SessionCoordinatorImpl(
             throw RequiresOnlineException("Must be online to login")
         }
         // login on  server
-        val token = userService.signIn(userName, password)
+        val token = try {
+            userService.signIn(userName, password)
+        } catch (e: AuthorizationException) {
+            // 403 from server - bad credentials
+            throw LoginBadCredentialsException("Remote server didn't accept credentials", e)
+        } catch (e: ServerErrorException) {
+            // server error - nothing with credentials, but something went wrong
+            throw LoginServerException("Remote server unable to process", e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw LoginException("Failed to login user", e)
+        }
 
         // if successful, invalidate old session, and create a new session
         sessionScopeManager.reset()
 
         // write credentials to session
         sessionScopeManager.execute {
-            sessionService.setUserLastSignedInToNow()
-            sessionService.setUserLastSeenToNow()
-            sessionService.setUserToken(token)
-            sessionService.setUserName(userName)
+            try {
+                sessionService.updateSessionOnLogin(token, userName)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw SessionInitializationException("Failed to update session on login",e)
+            }
             appStateStore.updateAuthenticationState(AuthenticationState.Authenticated)
             // load data for user
-            val snapshot = listStore.coordinator.committedSnapshot()
-            restoreDataForUser(snapshot, true,
-                {syncCoordinator.loadOnlineListOnSignIn()},
-                { null })
+            try {
+                val snapshot = listStore.coordinator.committedSnapshot()
+                restoreDataForUser(snapshot, true,
+                    {syncCoordinator.loadOnlineListOnSignIn()},
+                    { null })
+                // refresh user properties
+                userService.refreshUserProperties()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw SessionLoadDataException("Failed to restore user data", e)
+            }
         }
 
 
-        // refresh user properties
-        userService.refreshUserProperties()
+
     }
 
     private suspend fun restoreDataForUser(snapshot: CurrentListCoordinator.Snapshot,

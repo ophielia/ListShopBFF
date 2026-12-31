@@ -6,6 +6,7 @@ import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.AppInfo
 import com.listshop.bff.client.MySettingsImpl
 import com.listshop.bff.db.ListshopDb
+import com.listshop.bff.services.ConnectivityState
 import com.listshop.bff.services.SessionService
 import com.listshop.bff.ucp.DashboardUCP
 import com.listshop.bff.ucp.ListManagementUCP
@@ -73,6 +74,10 @@ internal class TestServiceLocator(
     }
 
     override val clientEngine: HttpClientEngine by lazy { OkHttp.create() }
+
+    fun setConnectivity(connectivity: ConnectivityState) {
+        applicationStateStore.updateConnectivity(connectivity)
+    }
 
     val testDBHelper: TestDatabaseHelper by lazy {
         TestDatabaseHelper(

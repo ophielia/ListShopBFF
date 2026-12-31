@@ -21,7 +21,7 @@ class OnboardingUCP internal constructor(
     private val userService: UserService,
     private val syncService: SyncService,
     private val shoppingListStore: ShoppingListStore,
-    private val listShopAnalytics: ListShopAnalytics,
+    private val sessionCoordinator: SessionCoordinator,
     private val analyticsHandle: AnalyticsHandle
 ) {
 
@@ -51,7 +51,7 @@ class OnboardingUCP internal constructor(
         password: String
     ): BFFResult<Unit> {
         val useCase =
-            SignIn(userName, password,  userService, syncService, listService, analyticsHandle)
+            SignIn(userName, password,  sessionCoordinator, analyticsHandle)
         return useCase.process()
     }
 
