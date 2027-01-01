@@ -73,9 +73,10 @@ class DashboardUCP internal constructor(
 
 
     @Throws(Exception::class)
-    suspend fun deleteUser(connectionStatus: ConnectionStatus): LegacyBFFResult<Unit> {
-        val useCase = DeleteUser(userService, listService, connectionStatus, syncService, analyticsHandle)
-        return sessionScopeManager.execute { useCase.process() }
+    suspend fun deleteUser(connectionStatus: ConnectionStatus): BFFResult<Unit> {
+        val useCase = DeleteUser(sessionCoordinator, analyticsHandle)
+        return useCase.process()
+
     }
 
 

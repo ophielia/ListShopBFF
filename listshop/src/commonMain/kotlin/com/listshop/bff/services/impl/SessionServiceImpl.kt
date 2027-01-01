@@ -78,6 +78,15 @@ class SessionServiceImpl internal constructor(
         }
     }
 
+    override suspend fun updateSessionOnUserDeletion() = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            clearSessionDataLocked()
+            val userInfo = getUserInfo()
+            updateUserInfo(userInfo)
+            refreshOrInitializeUserSession()
+        }
+    }
+
     private fun getOrCreateDishMemoryInternal(): DishSessionMemory {
         if (_dishSessionMemory == null) {
             _dishSessionMemory = DishSessionMemory()

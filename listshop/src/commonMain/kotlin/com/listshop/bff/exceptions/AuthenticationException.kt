@@ -10,6 +10,7 @@ class LoginServerException(message: String? = null, cause: Throwable? = null) : 
 
 class LoginBadCredentialsException(message: String? = null, cause: Throwable? = null) : AuthenticationException(message, cause)
 
+class UserDeletionException(message: String? = null, cause: Throwable? = null) : AuthenticationException(message, cause)
 class SignUpException(message: String? = null, cause: Throwable? = null) : AuthenticationException(message, cause)
 
 class LogoutException(message: String? = null, cause: Throwable? = null) : AuthenticationException(message, cause)

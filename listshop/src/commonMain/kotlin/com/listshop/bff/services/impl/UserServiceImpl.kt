@@ -104,12 +104,11 @@ class UserServiceImpl internal constructor(
 
     override suspend fun deleteUser() = withContext(Dispatchers.Default) {
         if (sessionService.currentUserSession().userToken == null) {
-            throw BadParameterException("user is not logged in")
+            throw LoggedOutException("user is not logged in")
         }
         // remote call to delete user
         remoteApi.deleteUser()
-        // clear user data from session
-        sessionService.clearSessionData()
+
     }
 
     @OptIn(ExperimentalEncodingApi::class)

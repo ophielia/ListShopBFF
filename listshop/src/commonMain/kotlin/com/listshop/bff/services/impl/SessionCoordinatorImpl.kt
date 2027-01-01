@@ -173,13 +173,55 @@ internal class SessionCoordinatorImpl(
                 }
                 publishAuthenticationState()
                 appStateStore.updateSynchronizationState(SynchronizationState.Idle)
+                appStateStore.updateAuthenticationState(AuthenticationState.LoggedOut)
+                appStateStore.updateSynchronizationState(SynchronizationState.Idle)
+
                 listService.clearCurrentList()
                 tagService.clearCurrentTagTree()
             }
         ) { restoreDataForUnknownUser(isOnline) }
     }
 
-    override suspend fun deleteAccount() {}
+    override suspend fun deleteUser() {
+        if (appStateStore.currentApplicationState.value.connectivity != ConnectivityState.Online) {
+            throw RequiresOnlineException("Must be online to delete account")
+        }
+
+
+
+        sessionScopeManager.replace(
+            prepare = {
+                try {
+                    userService.deleteUser()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: LoggedOutException) {
+                    throw e
+                } catch (e: Exception) {
+                    analyticsHandle.debug("Failed to delete user on server with ${e}")
+                    throw UserDeletionException("Failed to delete user on server", e)
+                }
+            },
+            install = {
+                // logout on device
+                try {
+                    sessionService.updateSessionOnUserDeletion()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    analyticsHandle.debug("Failed to invalidate session with ${e}")
+                    throw SessionInvalidationException("Failed to update session on login", e)
+                }
+                publishAuthenticationState()
+                appStateStore.updateSynchronizationState(SynchronizationState.Idle)
+                appStateStore.updateAuthenticationState(AuthenticationState.Anonymous)
+
+                listService.clearCurrentList()
+                tagService.clearCurrentTagTree()
+            }
+        ) { restoreDataForUnknownUser(true) }
+
+    }
 
     private suspend fun publishAuthenticationState() {
 
@@ -225,7 +267,7 @@ internal class SessionCoordinatorImpl(
         // Fetch in parallel with provisioning, but defer all local writes until setup succeeds.
         val remote =
             if (online && appStateStore.currentApplicationState.value.authentication == AuthenticationState.Authenticated) {
-                async { loadList() }  //syncCoordinator.loadOnlineListOnLogin()
+                async { loadList() }
             } else null
 
         try {

@@ -1,16 +1,8 @@
 package com.listshop.bff
 
 import com.listshop.analytics.AppAnalytics
-import com.listshop.bff.services.Application
-import com.listshop.bff.services.Capabilities
-import com.listshop.bff.services.Environment
-import com.listshop.bff.services.Observables
-import com.listshop.bff.services.SessionService
-import com.listshop.bff.ucp.DashboardUCP
-import com.listshop.bff.ucp.ListManagementUCP
-import com.listshop.bff.ucp.ListUCP
-import com.listshop.bff.ucp.OnboardingUCP
-import com.listshop.bff.ucp.TagUCP
+import com.listshop.bff.services.*
+import com.listshop.bff.ucp.*
 
 data class SDKHandle(
     val application: Application,
@@ -24,5 +16,7 @@ data class SDKHandle(
     val listManagementUCP: ListManagementUCP,
     val listUCP: ListUCP,
     val sessionService: SessionService,
+    val synchronization: Synchronization,
+    val systemUCP: SystemUCP,
     val appAnalytics: AppAnalytics,
 ) : AutoCloseable by lifetime

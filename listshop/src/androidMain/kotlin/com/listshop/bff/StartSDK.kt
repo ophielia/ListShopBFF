@@ -25,6 +25,8 @@ fun startSDK(
         sessionService = locator.sessionService,
         onboardingUCP = locator.onboardingUCP,
         dashboardUCP = locator.dashboardUCP,
+        synchronization = locator.synchronization,
+        systemUCP = locator.systemUCP,
         listManagementUCP = locator.listManagementUCP,
         listUCP = locator.listUCP
     )

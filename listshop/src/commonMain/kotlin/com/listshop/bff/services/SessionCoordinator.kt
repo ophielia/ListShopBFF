@@ -7,5 +7,5 @@ internal interface SessionCoordinator {
     suspend fun signIn(userName: String, password: String)
     suspend fun signUp(userName: String, password: String)
     suspend fun logout()
-    suspend fun deleteAccount()
+    suspend fun deleteUser()
 }

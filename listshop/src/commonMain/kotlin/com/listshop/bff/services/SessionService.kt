@@ -9,6 +9,7 @@ interface SessionService {
     fun currentAppInfo(): AppInfo
     suspend fun updateSessionOnLogin(token: String, userName: String)
     suspend fun updateSessionOnLogout()
+    suspend fun updateSessionOnUserDeletion()
     suspend fun setUserToken(token: String?)
     suspend fun setUserName(name: String)
     suspend fun setUserLastSeenToNow()
