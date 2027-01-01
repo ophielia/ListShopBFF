@@ -1,5 +1,6 @@
     package com.listshop.bff.services.impl
 
+import com.listshop.bff.sessionCommit
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.bff.ApplicationStateStore
 import com.listshop.bff.data.model.TokenType
@@ -44,26 +45,6 @@ class UserServiceImpl internal constructor(
         //MM nfl - do properties here
     }
 
-    override suspend fun logoutUser(isOffline: Boolean) = withContext(Dispatchers.Default) {
-        if (sessionService.currentUserSession().userToken == null) {
-            throw LoggedOutException("User cannot logout when not logged in")
-        }
-
-        if (!isOffline) logoutOnServer()
-
-        // Keep shared tags available even if the post-logout refresh fails.
-        tagService.clearUserTags()
-
-        listService.clearCurrentList()
-
-        // clear token in session
-
-        val userName = sessionService.currentUserSession().userName
-        sessionService.clearSessionData()
-        sessionService.setUserName(userName ?: "")
-        applicationStateStore.updateAuthenticationState(AuthenticationState.LoggedOut)
-    }
-
     override suspend fun signIn(userName: String, password: String): String = withContext(Dispatchers.Default) {
         val postLoginUser = prepareUserSigninObject(userName, password)
 
@@ -104,7 +85,7 @@ class UserServiceImpl internal constructor(
             throw BadParameterException(message = "property or value are empty")
         }
         // update property in session
-        sessionService.setUserProperty(property, saveValue)
+        sessionCommit { sessionService.setUserProperty(property, saveValue) }
 
         // update remotely and refresh
         val apiProperty = ApiProperty(property, value)
@@ -198,7 +179,7 @@ class UserServiceImpl internal constructor(
             .filter { it.key != null && it.value != null }
             .map { it.key!! to it.value!! }
             .toMap()
-        sessionService.setUserProperties(propertyMap)
+        sessionCommit { sessionService.setUserProperties(propertyMap) }
     }
 
 }

@@ -2,6 +2,12 @@ package com.listshop.bff
 
 import com.listshop.analytics.Analytics
 import com.listshop.analytics.initDummyAnalytics
+import com.listshop.bff.data.bff.BFFEvent
+import com.listshop.bff.data.model.ShoppingList
+import com.listshop.bff.data.remote.ApiProperty
+import com.listshop.bff.data.remote.ApiUserProperties
+import com.listshop.bff.remote.UserApi
+import com.listshop.bff.services.impl.UserServiceImpl
 import com.listshop.bff.data.session.UserSession
 import com.listshop.bff.data.state.UserSessionState
 import com.listshop.bff.services.impl.SessionCoordinatorImpl
@@ -62,13 +68,81 @@ class SessionScopeManagerTest {
     }
 
     @Test
+    fun lateLoginCannotReplaceWinnerEvenForSameAccount() = runTest {
+        for (winner in listOf("alice", "bob")) {
+            val sessions = SessionScopeManager(backgroundScope)
+            val gate = CompletableDeferred<Unit>()
+            val credentials = mutableListOf<String>()
+            val late = async {
+                sessions.replace(
+                    prepare = {
+                        withContext(NonCancellable) { gate.await() }
+                        "alice-old"
+                    },
+                    install = { credentials.add(it) }
+                ) { fail("Stale login initialized") }
+            }
+            runCurrent()
+            sessions.replace({ "$winner-new" }, { credentials.add(it) }) {}
+            gate.complete(Unit)
+            late.join()
+            assertTrue(late.isCancelled)
+            assertEquals(listOf("$winner-new"), credentials)
+        }
+    }
+
+    @Test
+    fun staleNonCancellableWorkCannotCommitPropertiesListOrEvents() = runTest {
+        val sessions = SessionScopeManager(backgroundScope)
+        val store = ShoppingListStore()
+        val events = ApplicationEventStore()
+        val release = CompletableDeferred<Unit>()
+        var property = "new"
+        val api = object : UserApi by mock<UserApi>() {
+            override suspend fun retrieveUserProperties(): ApiUserProperties {
+                release.await()
+                return ApiUserProperties(listOf(ApiProperty("key", "old")))
+            }
+        }
+        val storage = object : SessionService by mock<SessionService>() {
+            override suspend fun setUserProperties(propertyMap: Map<String, String>) {
+                property = propertyMap.getValue("key")
+            }
+        }
+        val analytics = initDummyAnalytics(object : Analytics {
+            override fun sendEvent(eventName: String, eventArgs: Map<String, Any>) = Unit
+        })
+        val users = UserServiceImpl(api, mock<ListService>(), mock<TagService>(), storage, ApplicationStateStore(), analytics)
+        val late = launch {
+            sessions.execute {
+                val snapshot = store.coordinator.committedSnapshot()
+                withContext(NonCancellable) {
+                    assertFailsWith<CancellationException> { users.refreshUserProperties() }
+                    assertFailsWith<CancellationException> {
+                        store.coordinator.publish(snapshot, PendingList(ShoppingList.empty()))
+                    }
+                    assertFailsWith<CancellationException> {
+                        events.publish(BFFEvent.ShoppingListRefreshFailed)
+                    }
+                }
+            }
+        }
+        runCurrent()
+        sessions.reset()
+        release.complete(Unit)
+        late.join()
+        assertEquals("new", property)
+        assertNull(store.currentShoppingList.value)
+    }
+
+    @Test
     fun acceptedLogoutStillReplacesSessionWhenScreenStopsWaiting() = runTest {
         val sessions = SessionScopeManager(backgroundScope)
         val started = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
         var cleared = false
         val users = object : UserService by mock<UserService>() {
-            override suspend fun logoutUser(isOffline: Boolean) {
+            override suspend fun logoutOnServer() {
                 started.complete(Unit)
                 release.await()
             }
@@ -110,7 +184,7 @@ class SessionScopeManagerTest {
             lists, ShoppingListStore(), analytics
         )
         val dashboard = DashboardUCP(
-            users, tags, sync, treeStore, sessions, coordinator, backgroundScope, lists, analytics
+            users, tags, sync, treeStore, sessions, coordinator, lists, analytics
         )
         val previous = backgroundScope.launch { sessions.execute { awaitCancellation() } }
         runCurrent()

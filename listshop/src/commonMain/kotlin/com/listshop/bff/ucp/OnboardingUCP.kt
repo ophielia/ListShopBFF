@@ -1,5 +1,6 @@
 package com.listshop.bff.ucp
 
+import com.listshop.bff.SessionScopeManager
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.ListShopAnalytics
 import com.listshop.bff.ShoppingListStore
@@ -16,6 +17,7 @@ import com.listshop.bff.usecases.system.LegacySystemGetLaunchScreen
 import com.listshop.bff.usecases.system.SystemInitializeClient
 
 class OnboardingUCP internal constructor(
+    private val sessionScopeManager: SessionScopeManager,
     private val sessionService: SessionService,
     private val listService: ListService,
     private val userService: UserService,
@@ -28,7 +30,7 @@ class OnboardingUCP internal constructor(
     @Throws(Exception::class)
     suspend fun legacySystemGetLaunchScreen(connectionStatus: ConnectionStatus): LegacyBFFResult<TransitionViewState> {
         val useCase = LegacySystemGetLaunchScreen(connectionStatus, sessionService, userService, listService)
-        return useCase.process()
+        return sessionScopeManager.execute { useCase.process() }
     }
 
 
@@ -42,7 +44,7 @@ class OnboardingUCP internal constructor(
             shoppingListStore = shoppingListStore,
             analyticsHandle = analyticsHandle
         )
-        return useCase.process()
+        return sessionScopeManager.execute { useCase.process() }
     }
 
     @Throws(Exception::class)

@@ -1,6 +1,7 @@
 package com.listshop.bff.services.impl
 
 import com.listshop.analytics.*
+import com.listshop.bff.sessionCommit
 import com.listshop.bff.ApplicationStateStore
 import com.listshop.bff.data.model.SemanticVersion
 import com.listshop.bff.data.model.ShoppingList
@@ -94,7 +95,7 @@ class SyncServiceImpl internal constructor(
             layoutService.retrieveLayoutsAndSaveLocally()
 
             // set last local data synced
-            sessionService.setLookupDataLastSyncedToNow()
+            sessionCommit { sessionService.setLookupDataLastSyncedToNow() }
 
         }
     }
@@ -114,7 +115,7 @@ class SyncServiceImpl internal constructor(
                 layoutService.retrieveLayoutsAndSaveLocally()
 
                 // set last local data synced
-                sessionService.setLookupDataLastSyncedToNow()
+                sessionCommit { sessionService.setLookupDataLastSyncedToNow() }
             }
 
             // use tag service to build tag tree and return

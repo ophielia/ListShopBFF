@@ -9,13 +9,17 @@ import com.listshop.bff.data.remote.ApiLayoutCategory
 import com.listshop.bff.data.remote.ApiShoppingList
 import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.db.TagEntity
-import com.listshop.bff.exceptions.ServerErrorException
+import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.services.ConnectivityState
+import com.listshop.bff.services.OfflineReason
 import com.listshop.bff.services.AuthenticationState
 import com.listshop.bff.services.InitializationFailure
 import com.listshop.bff.services.InitializationState
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.serialization.json.Json
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -270,16 +274,20 @@ class ProvisioningLifecycleTest {
         db.setLayout(layout)
     }
 
-    private suspend fun assertSharedTagsAfterLogout(status: ConnectionStatus) {
+    private suspend fun assertSharedTagsAfterLogout(status: ConnectivityState) {
         prepareAccount()
         db.setTag(TagEntity("43", false, "Private tag", "0", "1", "Ingredient", "123"))
-        if (status == ConnectionStatus.Online) {
+        sdk.setConnectivity(status)
+        if (status == ConnectivityState.Online) {
             server.enqueue(MockResponse().setResponseCode(200))
             server.enqueue(MockResponse().setResponseCode(503))
-            assertFailsWith<ServerErrorException> { sdk.dashboardUCP.logout() }
+        }
+
+        assertEquals(BFFResult.Success(Unit), sdk.dashboardUCP.logout())
+        assertEquals(AuthenticationState.LoggedOut, sdk.application.state.value.authentication)
+        if (status == ConnectivityState.Online) {
             assertRequests("/auth/logout", "/v2/tag")
         } else {
-            assertIs<LegacyBFFResult.Success<*>>(sdk.dashboardUCP.logout())
             assertEquals(0, server.requestCount)
         }
 
@@ -292,12 +300,12 @@ class ProvisioningLifecycleTest {
 
     @Test
     fun offlineLogoutRemovesOnlyUserTags() = runBlocking {
-        assertSharedTagsAfterLogout(ConnectionStatus.Offline)
+        assertSharedTagsAfterLogout(ConnectivityState.Offline(OfflineReason.NoNetwork))
     }
 
     @Test
     fun onlineLogoutRemovesOnlyUserTagsEvenWhenRefreshFails() = runBlocking {
-        assertSharedTagsAfterLogout(ConnectionStatus.Online)
+        assertSharedTagsAfterLogout(ConnectivityState.Online)
     }
 
     private val standardListJson by lazy {
@@ -344,24 +352,58 @@ class ProvisioningLifecycleTest {
     fun observerSeesListClearOnLogoutAndNextSelectionOnSameHandle() = runBlocking {
         prepareAccount()
         server.enqueue(listResponse())
-        server.enqueue(listResponse())
+        server.enqueue(listResponse("111"))
         val changes = Channel<String?>(Channel.UNLIMITED)
         val observer = launch(start = CoroutineStart.UNDISPATCHED) {
-            sdk.observables.currentShoppingList.collect { changes.send(it?.externalId) }
+            sdk.observables.currentShoppingList
+                .map { it?.externalId?.takeIf(String::isNotBlank) }
+                .distinctUntilChanged()
+                .collect { changes.send(it) }
         }
         try {
             assertNull(changes.receive())
             sdk.listUCP.setCurrentList("51210")
             assertEquals("51210", withTimeout(5_000) { changes.receive() })
-            assertIs<LegacyBFFResult.Success<*>>(sdk.dashboardUCP.logout())
-            assertNull(sdk.observables.currentShoppingList.value?.externalId, "Logout must clear the published list")
+            assertEquals(BFFResult.Success(Unit), sdk.dashboardUCP.logout())
+            assertEquals("", sdk.observables.currentShoppingList.value?.externalId, "Expected a new local list")
             assertNull(withTimeout(5_000) { changes.receive() })
             sdk.sessionService.setUserToken("new-session")
-            sdk.listUCP.setCurrentList("51210")
-            assertEquals("51210", withTimeout(5_000) { changes.receive() })
+            sdk.listUCP.setCurrentList("111")
+            assertEquals("111", withTimeout(5_000) { changes.receive() })
         } finally {
             observer.cancelAndJoin()
         }
+    }
+
+    @Test
+    fun doubleCloseCancelsSelectionAndReopenRestoresCommittedList() = runBlocking {
+        prepareAccount()
+        server.enqueue(listResponse())
+        sdk.listUCP.setCurrentList("51210")
+        assertEquals("51210", db.localListId())
+        val requested = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                requested.complete(Unit)
+                release.await(10, TimeUnit.SECONDS)
+                return listResponse("111")
+            }
+        }
+        val selection = async { sdk.listUCP.setCurrentList("111") }
+        try {
+            withTimeout(5_000) { requested.await() }
+            sdk.close()
+            sdk.close()
+        } finally {
+            release.countDown()
+        }
+        withTimeout(5_000) { selection.join() }
+        assertTrue(selection.isCancelled)
+        reopen()
+        assertEquals(InitializationState.Ready, startOffline())
+        assertEquals("51210", db.localListId())
+        assertEquals("51210", sdk.observables.currentShoppingList.value?.externalId)
     }
 
     @Test
@@ -379,7 +421,7 @@ class ProvisioningLifecycleTest {
         val selection = async { sdk.listUCP.setCurrentList("51210") }
         try {
             withTimeout(5_000) { requested.await() }
-            assertIs<LegacyBFFResult.Success<*>>(sdk.dashboardUCP.logout())
+            assertEquals(BFFResult.Success(Unit), sdk.dashboardUCP.logout())
             assertNull(db.currentListInfo().firstOrNull()?.serverListId)
         } finally {
             release.countDown()
@@ -387,6 +429,6 @@ class ProvisioningLifecycleTest {
         withTimeout(5_000) { selection.join() }
         val stored = db.currentListInfo().firstOrNull()?.serverListId
         val published = sdk.observables.currentShoppingList.value?.externalId
-        assertTrue(stored == null && published == null, "Late selection restored stored=$stored, published=$published")
+        assertTrue(stored == null && published == "", "Late selection restored stored=$stored, published=$published")
     }
 }

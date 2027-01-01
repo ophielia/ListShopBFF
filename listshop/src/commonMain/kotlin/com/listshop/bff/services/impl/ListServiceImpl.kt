@@ -2,6 +2,7 @@ package com.listshop.bff.services.impl
 
 import com.listshop.analytics.ListShopAnalytics
 import com.listshop.bff.ShoppingListStore
+import com.listshop.bff.sessionCommit
 import com.listshop.bff.PendingList
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.remote.MergeItem
@@ -102,8 +103,10 @@ internal class ListServiceImpl(
     override suspend fun checkOffItemLocally(listId: String?, itemId: String?, tagId: String, checkedOff: Boolean) =
         withContext(Dispatchers.Default) {
             // validate local list id
-            validateLocalListId(listId)
-            listRepo.checkOffItemLocally(itemId, tagId, checkedOff)
+            sessionCommit {
+                validateLocalListId(listId)
+                listRepo.checkOffItemLocally(itemId, tagId, checkedOff)
+            }
         }
 
     private suspend fun validateLocalListId(listId: String?) {

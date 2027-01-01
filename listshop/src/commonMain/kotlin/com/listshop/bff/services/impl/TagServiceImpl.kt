@@ -1,5 +1,6 @@
 package com.listshop.bff.services.impl
 
+import com.listshop.bff.sessionCommit
 import com.listshop.analytics.AppInfo
 import com.listshop.analytics.ListShopAnalytics
 import com.listshop.bff.TagTreeStore
@@ -37,7 +38,7 @@ class TagServiceImpl internal constructor(
         val apiTags = tagApi.retrieveApiTags()
 
         // clear all current api tags
-        tagRepo.replaceTagsLocally(apiTags)
+        sessionCommit { tagRepo.replaceTagsLocally(apiTags) }
     }
 
     override suspend fun buildTagTree(): TagTree = withContext(Dispatchers.Default) {
@@ -77,7 +78,7 @@ class TagServiceImpl internal constructor(
         val newTag = tagApi.retrieveTag(newTagId)
 
         // save tag locally
-        tagRepo.insertApiTagsLocally(listOf(newTag))
+        sessionCommit { tagRepo.insertApiTagsLocally(listOf(newTag)) }
         // get layout information for tag
         layoutService.updateLayoutInformationForTag(newTag)
 
@@ -104,7 +105,7 @@ class TagServiceImpl internal constructor(
         updatedTag.parentId = parentId
 
         // save tag locally
-        tagRepo.updateApiTagLocally(tagId, tagName)
+        sessionCommit { tagRepo.updateApiTagLocally(tagId, tagName) }
 
         // reload user layouts
         //MM - once we have an endpoint, we can change this so that we only add the tag to the layout

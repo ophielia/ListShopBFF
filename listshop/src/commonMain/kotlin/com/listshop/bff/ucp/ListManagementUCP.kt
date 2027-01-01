@@ -1,5 +1,6 @@
 package com.listshop.bff.ucp
 
+import com.listshop.bff.SessionScopeManager
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.bff.data.bff.LegacyBFFResult
 import com.listshop.bff.data.model.ListShoppingList
@@ -10,6 +11,7 @@ import com.listshop.bff.services.SessionService
 import com.listshop.bff.usecases.listmanagement.*
 
 class ListManagementUCP internal constructor(
+    private val sessionScopeManager: SessionScopeManager,
     private val listService: ListService,
     private val sessionService: SessionService,
     private val analyticsHandle: AnalyticsHandle
@@ -23,7 +25,7 @@ class ListManagementUCP internal constructor(
             sessionService = sessionService,
             analyticsHandle = analyticsHandle
         )
-        return useCase.process()
+        return sessionScopeManager.execute { useCase.process() }
     }
 
     @Throws(Exception::class)
@@ -35,7 +37,7 @@ class ListManagementUCP internal constructor(
             sessionService = sessionService,
             analyticsHandle = analyticsHandle
         )
-        return useCase.process()
+        return sessionScopeManager.execute { useCase.process() }
     }
 
 
@@ -48,7 +50,7 @@ class ListManagementUCP internal constructor(
             sessionService = sessionService,
             analyticsHandle = analyticsHandle
         )
-        return useCase.process()
+        return sessionScopeManager.execute { useCase.process() }
     }
 
 
@@ -68,7 +70,7 @@ class ListManagementUCP internal constructor(
             sessionService = sessionService,
             analyticsHandle = analyticsHandle
         )
-        return useCase.process()
+        return sessionScopeManager.execute { useCase.process() }
     }
 
     @Throws(Exception::class)
@@ -79,7 +81,7 @@ class ListManagementUCP internal constructor(
             sessionService = sessionService,
             analyticsHandle = analyticsHandle
         )
-        return useCase.process()
+        return sessionScopeManager.execute { useCase.process() }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.listshop.bff.services.impl
 
+import com.listshop.bff.sessionCommit
 import com.listshop.analytics.AppInfo
 import com.listshop.analytics.ListShopAnalytics
 import com.listshop.bff.data.remote.ApiTag
@@ -22,7 +23,7 @@ class LayoutServiceImpl internal constructor(
         val userLayouts = layoutApi.retrieveAllLayouts()
         if (userLayouts.isNullOrEmpty()) return@withContext
 
-        layoutRepo.replaceLayoutsLocally(userLayouts)
+        sessionCommit { layoutRepo.replaceLayoutsLocally(userLayouts) }
     }
 
     override suspend fun updateLayoutInformationForTag(newTag: ApiTag) = withContext(Dispatchers.Default) {
@@ -32,7 +33,7 @@ class LayoutServiceImpl internal constructor(
 
         // get category for tag
         val category = layoutApi.retrieveLayoutForTag(newTag.externalId)
-        layoutRepo.saveCategoryMappingLocally(newTag, category)
+        sessionCommit { layoutRepo.saveCategoryMappingLocally(newTag, category) }
     }
 
     override suspend fun isProvisioned(): Boolean = withContext(Dispatchers.Default) {

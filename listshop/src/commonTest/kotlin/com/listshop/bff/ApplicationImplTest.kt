@@ -2,9 +2,9 @@ package com.listshop.bff
 
 import com.listshop.analytics.Analytics
 import com.listshop.analytics.initDummyAnalytics
+import com.listshop.bff.data.bff.BFFResult
 import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.session.UserSession
-import com.listshop.bff.data.state.ConnectionStatus
 import com.listshop.bff.data.state.UserSessionState
 import com.listshop.bff.exceptions.NonProvisionedException
 import com.listshop.bff.services.*
@@ -67,6 +67,7 @@ class ApplicationImplTest {
             null
         }
         val tags = object : TagService by mock<TagService>() {
+            override suspend fun clearCurrentTagTree() = trees.publish(null)
             override suspend fun buildTagTree(): TagTree {
                 attempts++
                 try {
@@ -477,20 +478,24 @@ class ApplicationImplTest {
         gate.complete(Unit)
         app.initialize()
         runCurrent()
-        everySuspend { users.logoutUser(true) } calls { userState = UserSessionState.UserLoggedOut }
-        everySuspend { sync.syncLookupData(ConnectionStatus.Offline) } calls { TagTree() }
+        everySuspend { users.logoutOnServer() } calls { Unit }
+        everySuspend { session.updateSessionOnLogout() } calls { userState = UserSessionState.UserLoggedOut }
+        everySuspend { lists.clearCurrentList() } calls { published.coordinator.clear() }
+        everySuspend { lists.retrieveOrCreateLocalList() } calls { fresh }
         try {
             assertEquals(1, requests)
-            Logout(sessionCoordinator,analytics).process()
+            assertEquals(BFFResult.Success(Unit), Logout(sessionCoordinator, analytics).process())
+            assertEquals(AuthenticationState.LoggedOut, app.state.value.authentication)
+            assertSame(fresh, published.currentShoppingList.value)
         } finally {
             release.complete(Unit)
         }
         runCurrent()
-        assertNull(published.currentShoppingList.value)
-        assertNull(trees.currentTagTree.value)
+        assertSame(fresh, published.currentShoppingList.value)
+        assertEquals(AuthenticationState.LoggedOut, app.state.value.authentication)
+        assertSame(tree, trees.currentTagTree.value)
         assertEquals(InitializationState.NotInitialized, app.state.value.initialization)
 
-        everySuspend { lists.retrieveOrCreateLocalList() } calls { fresh }
         app.initialize()
         runCurrent()
         assertEquals(AuthenticationState.LoggedOut, app.state.value.authentication)

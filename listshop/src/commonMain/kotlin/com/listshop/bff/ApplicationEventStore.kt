@@ -9,7 +9,7 @@ internal class ApplicationEventStore {
     val events = _events.asSharedFlow()
 
     suspend fun publish(event: BFFEvent) {
-        _events.emit(event)
+        sessionCommit { _events.emit(event) }
     }
 
 }

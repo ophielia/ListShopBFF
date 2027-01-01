@@ -3,7 +3,6 @@ package com.listshop.bff.services
 interface UserService {
 
     suspend fun authenticateUser()
-    suspend fun logoutUser(isOffline: Boolean)
     suspend fun logoutOnServer()
     suspend fun signIn(userName: String, password: String): String
     suspend fun refreshUserProperties()

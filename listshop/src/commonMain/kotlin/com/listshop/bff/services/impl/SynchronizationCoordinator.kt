@@ -1,5 +1,6 @@
 package com.listshop.bff.services.impl
 
+import com.listshop.bff.sessionCommit
 import com.listshop.bff.ApplicationStateStore
 import com.listshop.bff.PendingList
 import com.listshop.bff.data.model.ShoppingList
@@ -19,6 +20,10 @@ internal class SynchronizationCoordinator(
 ) {
 
 
+    private suspend fun publishState(state: SynchronizationState) = sessionCommit {
+        stateStore.updateSynchronizationState(state)
+    }
+
     suspend fun loadOnlineListOnStartup(): PendingList? {
         // Until pending edits are tracked, try a merge for every matching server-backed list.
         val selectedId = sessionService.currentListSession().serverListId
@@ -27,7 +32,7 @@ internal class SynchronizationCoordinator(
             return retrieveCurrentListWithFallback(local)
         }
 
-        stateStore.updateSynchronizationState(SynchronizationState.Synchronizing)
+        publishState(SynchronizationState.Synchronizing)
         try {
             // A failed request must not trigger a server read that replaces the local list.
             return withTimeoutOrNull(10_000) {
@@ -40,7 +45,7 @@ internal class SynchronizationCoordinator(
             currentCoroutineContext().ensureActive()
             return PendingList(local)
         } finally {
-            stateStore.updateSynchronizationState(SynchronizationState.Idle)
+            publishState(SynchronizationState.Idle)
         }
     }
 
@@ -59,7 +64,7 @@ internal class SynchronizationCoordinator(
                 lastSynchronized = null,
                 availableActions = listOf(ResolutionAction.SaveAsNewList, ResolutionAction.DiscardLocalChanges)
             )
-            stateStore.updateSynchronizationState(
+            publishState(
                 SynchronizationState.ResolutionRequired(resolutionRequest)
             )
             return null

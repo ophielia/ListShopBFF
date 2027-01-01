@@ -32,7 +32,10 @@ internal abstract class BaseServiceLocator(
 
     private val sdkScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    private val closed = kotlinx.coroutines.flow.MutableStateFlow(false)
+
     override fun close() {
+        if (!closed.compareAndSet(false, true)) return
         sdkScope.cancel()
         if (readinessApi.isInitialized()) readinessApi.value.close()
     }
@@ -91,6 +94,7 @@ internal abstract class BaseServiceLocator(
 
     override val listManagementUCP: ListManagementUCP by lazy {
         ListManagementUCP(
+            sessionScopeManager = sessionScopeManager,
             listService = listService,
             sessionService = sessionService,
             analyticsHandle = analyticsHandle
@@ -110,6 +114,7 @@ internal abstract class BaseServiceLocator(
 
     override val onboardingUCP: OnboardingUCP by lazy {
         OnboardingUCP(
+            sessionScopeManager = sessionScopeManager,
             sessionService = sessionService,
             listService = listService,
             userService = userService,
@@ -137,7 +142,6 @@ internal abstract class BaseServiceLocator(
             userService = userService,
             tagService = tagService,
             syncService = syncService,
-            sdkScope = sdkScope,
             tagTreeStore = tagTreeStore,
             analyticsHandle = analyticsHandle,
             listService = listService

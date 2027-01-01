@@ -59,7 +59,7 @@ class ListUCP internal constructor(
             listService = listService,
             analyticsHandle = analyticsHandle
         )
-        return useCase.process()
+        return sessionScopeManager.execute { useCase.process() }
     }
 }
 

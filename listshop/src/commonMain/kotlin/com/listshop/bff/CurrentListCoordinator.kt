@@ -28,6 +28,11 @@ internal class CurrentListCoordinator(private val store: ShoppingListStore) {
     class Snapshot
 
     private val mutex = Mutex()
+    // Always acquire the session lock before the list lock, including during logout.
+    private suspend fun <T> guarded(action: suspend () -> T): T = sessionCommit {
+        mutex.withLock { action() }
+    }
+
     private var generation = Snapshot()
     private var pendingSelection: Snapshot? = null
 
@@ -41,13 +46,13 @@ internal class CurrentListCoordinator(private val store: ShoppingListStore) {
      */
     suspend fun select(id: String, fetch: suspend () -> PendingList): Boolean {
         val request = Snapshot()
-        mutex.withLock { pendingSelection = request }
+        guarded { pendingSelection = request }
         try {
             val result = fetch()
             if (result.list.externalId != id) return false
-            return mutex.withLock {
+            return guarded {
                 currentCoroutineContext().ensureActive()
-                if (pendingSelection !== request) return@withLock false
+                if (pendingSelection !== request) return@guarded false
 
                 result.persist()
                 store.publish(result.list)
@@ -77,9 +82,9 @@ internal class CurrentListCoordinator(private val store: ShoppingListStore) {
      * Startup can publish while a selection is fetching. If the selection commits first,
      * its new generation makes the startup snapshot stale and the action is skipped.
      */
-    suspend fun commit(snapshot: Snapshot?, action: suspend () -> Unit): Boolean = mutex.withLock {
+    suspend fun commit(snapshot: Snapshot?, action: suspend () -> Unit): Boolean = guarded {
         currentCoroutineContext().ensureActive()
-        if (snapshot !== generation) return@withLock false
+        if (snapshot !== generation) return@guarded false
         action()
         true
     }
@@ -93,8 +98,13 @@ internal class CurrentListCoordinator(private val store: ShoppingListStore) {
         store.publish(pending.list)
     }
 
+    suspend fun invalidateRequests() = guarded {
+        generation = Snapshot()
+        pendingSelection = null
+    }
+
     /** Invalidates requests, clears persisted data when supplied and publishes null under the commit lock. */
-    suspend fun clear(clearPersisted: suspend () -> Unit = {}) = mutex.withLock {
+    suspend fun clear(clearPersisted: suspend () -> Unit = {}) = guarded {
         generation = Snapshot()
         pendingSelection = null
         clearPersisted()

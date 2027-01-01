@@ -31,8 +31,10 @@ internal class SessionCoordinatorImpl(
 
     override suspend fun restoreSession(snapshot: CurrentListCoordinator.Snapshot, online: Boolean) {
         sessionScopeManager.execute {
-            sessionService.setUserLastSeenToNow()
-            publishAuthenticationState()
+            sessionCommit {
+                sessionService.setUserLastSeenToNow()
+                publishAuthenticationState()
+            }
 
             restoreDataForUser(
                 snapshot, online,
@@ -43,38 +45,21 @@ internal class SessionCoordinatorImpl(
 
 
     override suspend fun signIn(userName: String, password: String) {
-        // check online - login can only be done when online
-        if (appStateStore.currentApplicationState.value.connectivity != ConnectivityState.Online) {
-            throw RequiresOnlineException("Must be online to login")
-        }
-        // login on  server
-        val token = try {
-            userService.signIn(userName, password)
-        } catch (e: AuthorizationException) {
-            // 403 from server - bad credentials
-            throw LoginBadCredentialsException("Remote server didn't accept credentials", e)
-        } catch (e: ServerErrorException) {
-            // server error - nothing with credentials, but something went wrong
-            throw LoginServerException("Remote server unable to process", e)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            throw LoginException("Failed to login user", e)
-        }
-
-        // if successful, invalidate old session, and create a new session
-        sessionScopeManager.reset()
-
-        // write credentials to session
-        sessionScopeManager.execute {
-            try {
-                sessionService.updateSessionOnLogin(token, userName)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                throw SessionInitializationException("Failed to update session on login", e)
+        sessionScopeManager.replace(
+            prepare = { authenticate(userName, password) },
+            install = { token ->
+                try {
+                    sessionService.updateSessionOnLogin(token, userName)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    throw SessionInitializationException("Failed to update session on login", e)
+                }
+                listStore.coordinator.invalidateRequests()
+                appStateStore.updateAuthenticationState(AuthenticationState.Authenticated)
+                appStateStore.updateSynchronizationState(SynchronizationState.Idle)
             }
-            appStateStore.updateAuthenticationState(AuthenticationState.Authenticated)
+        ) {
             // load data for user
             try {
                 val snapshot = listStore.coordinator.committedSnapshot()
@@ -90,41 +75,62 @@ internal class SessionCoordinatorImpl(
                 throw SessionLoadDataException("Failed to restore user data", e)
             }
         }
+    }
 
-
+    private suspend fun authenticate(userName: String, password: String): String {
+        // check online - login can only be done when online
+        if (appStateStore.currentApplicationState.value.connectivity != ConnectivityState.Online) {
+            throw RequiresOnlineException("Must be online to login")
+        }
+        // login on  server
+        return try {
+            userService.signIn(userName, password)
+        } catch (e: AuthorizationException) {
+            // 403 from server - bad credentials
+            throw LoginBadCredentialsException("Remote server didn't accept credentials", e)
+        } catch (e: ServerErrorException) {
+            // server error - nothing with credentials, but something went wrong
+            throw LoginServerException("Remote server unable to process", e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw LoginException("Failed to login user", e)
+        }
     }
 
     override suspend fun signUp(userName: String, password: String) {}
     override suspend fun logout() {
         val isOnline = appStateStore.currentApplicationState.value.connectivity == ConnectivityState.Online
 
-        sessionScopeManager.execute {
-            try {
-                if (isOnline) userService.logoutUser(!isOnline)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // we swallow other exceptions, since a server login isn't
-                // necessary for logging out a user on this device
-                analyticsHandle.debug("Failed to logout user on server with ${e}")
+        sessionScopeManager.replace(
+            prepare = {
+                try {
+                    if (isOnline) userService.logoutOnServer()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // we swallow other exceptions, since a server login isn't
+                    // necessary for logging out a user on this device
+                    analyticsHandle.debug("Failed to logout user on server with ${e}")
+                }
+            },
+            install = {
+                // logout on device
+                try {
+                    sessionService.updateSessionOnLogout()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    analyticsHandle.debug("Failed to invalidate session with ${e}")
+                    throw SessionInvalidationException("Failed to update session on login", e)
+                }
+                publishAuthenticationState()
+                appStateStore.updateSynchronizationState(SynchronizationState.Idle)
+                listService.clearCurrentList()
+                tagService.clearCurrentTagTree()
             }
-
-            // logout on device
-            try {
-                sessionService.updateSessionOnLogout()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                analyticsHandle.debug("Failed to invalidate session with ${e}")
-                throw SessionInvalidationException("Failed to update session on login", e)
-            }
-            publishAuthenticationState()
-        }
-
-        sessionScopeManager.reset()
-        clearDataForUser( isOnline )
+        ) { provisionAfterLogout(isOnline) }
     }
-
 
     override suspend fun deleteAccount() {}
 
@@ -140,18 +146,16 @@ internal class SessionCoordinatorImpl(
         appStateStore.updateAuthenticationState(authenticationState)
     }
 
-    private suspend fun clearDataForUser(
+    private suspend fun provisionAfterLogout(
         online: Boolean,
     ): Unit = coroutineScope {
-        // clear user data - list and tag tree
-        listService.clearCurrentList()
-        tagService.clearCurrentTagTree()
 
         // reprovision with new empty list and standard tags
         // refresh data if possible
         try {
             if (online) syncService.refreshLookupData()
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             analyticsHandle.debug("Exception while refreshing lookup data ${e}")
         }
         val tree = async { tagService.buildTagTree() }
@@ -162,8 +166,7 @@ internal class SessionCoordinatorImpl(
         )
 
         val readyTree = tree.await()
-        ensureActive()
-        tagTreeStore.publish(readyTree)
+        sessionCommit { tagTreeStore.publish(readyTree) }
     }
 
     private suspend fun restoreDataForUser(
@@ -181,6 +184,7 @@ internal class SessionCoordinatorImpl(
         try {
             if (online) syncService.refreshLookupData()
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             analyticsHandle.debug("Exception while refreshing lookup data ${e}")
         }
         if (!syncService.isProvisioned()) throw NonProvisionedException("Application is not yet provisioned.")
@@ -194,8 +198,7 @@ internal class SessionCoordinatorImpl(
         if (pending != null) listStore.coordinator.publish(snapshot, pending)
 
         val readyTree = tree.await()
-        ensureActive()
-        tagTreeStore.publish(readyTree)
+        sessionCommit { tagTreeStore.publish(readyTree) }
 
     }
 
