@@ -36,7 +36,7 @@ internal class SessionCoordinatorImpl(
                 publishAuthenticationState()
             }
 
-            restoreDataForUser(
+            restoreDataForKnownUser(
                 snapshot, online,
                 { syncCoordinator.loadOnlineListOnStartup() },
                 { listService.retrieveOrCreateLocalList()?.let { PendingList(it) } })
@@ -63,7 +63,7 @@ internal class SessionCoordinatorImpl(
             // load data for user
             try {
                 val snapshot = listStore.coordinator.committedSnapshot()
-                restoreDataForUser(
+                restoreDataForKnownUser(
                     snapshot, true,
                     { syncCoordinator.loadOnlineListOnSignIn() },
                     { null })
@@ -98,7 +98,54 @@ internal class SessionCoordinatorImpl(
         }
     }
 
-    override suspend fun signUp(userName: String, password: String) {}
+    private suspend fun createAuthentication(userName: String, password: String): String {
+        // check online - signup can only be done when online
+        if (appStateStore.currentApplicationState.value.connectivity != ConnectivityState.Online) {
+            throw RequiresOnlineException("Must be online to login")
+        }
+        // login on  server
+        return try {
+            userService.signUp(userName, password)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw SignUpException("Failed to create user", e)
+        }
+    }
+
+    override suspend fun signUp(userName: String, password: String) {
+        sessionScopeManager.replace(
+            prepare = { createAuthentication(userName, password) },
+            install = { token ->
+                try {
+                    sessionService.updateSessionOnLogin(token, userName)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    throw SessionInitializationException("Failed to update session on login", e)
+                }
+                listStore.coordinator.invalidateRequests()
+                appStateStore.updateAuthenticationState(AuthenticationState.Authenticated)
+                appStateStore.updateSynchronizationState(SynchronizationState.Idle)
+            }
+        ) {
+            // load data for user
+            try {
+                val snapshot = listStore.coordinator.committedSnapshot()
+                restoreDataForKnownUser(
+                    snapshot, true,
+                    { syncCoordinator.loadOnlineListOnStartup() },
+                    { listService.retrieveOrCreateLocalList()?.let { PendingList(it) } })
+                // refresh user properties
+                userService.refreshUserProperties()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw SessionLoadDataException("Failed to restore user data", e)
+            }
+        }
+    }
+
     override suspend fun logout() {
         val isOnline = appStateStore.currentApplicationState.value.connectivity == ConnectivityState.Online
 
@@ -129,7 +176,7 @@ internal class SessionCoordinatorImpl(
                 listService.clearCurrentList()
                 tagService.clearCurrentTagTree()
             }
-        ) { provisionAfterLogout(isOnline) }
+        ) { restoreDataForUnknownUser(isOnline) }
     }
 
     override suspend fun deleteAccount() {}
@@ -146,7 +193,7 @@ internal class SessionCoordinatorImpl(
         appStateStore.updateAuthenticationState(authenticationState)
     }
 
-    private suspend fun provisionAfterLogout(
+    private suspend fun restoreDataForUnknownUser(
         online: Boolean,
     ): Unit = coroutineScope {
 
@@ -169,7 +216,7 @@ internal class SessionCoordinatorImpl(
         sessionCommit { tagTreeStore.publish(readyTree) }
     }
 
-    private suspend fun restoreDataForUser(
+    private suspend fun restoreDataForKnownUser(
         snapshot: CurrentListCoordinator.Snapshot,
         online: Boolean,
         loadList: suspend () -> PendingList? = { null },

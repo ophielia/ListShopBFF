@@ -49,6 +49,25 @@ internal class SynchronizationCoordinator(
         }
     }
 
+    suspend fun loadOnlineListOnSignUp(): PendingList? {
+        val local = listService.retrieveLocalList() ?: ShoppingList.empty()
+        publishState(SynchronizationState.Synchronizing)
+        try {
+            // A failed request must not trigger a server read that replaces the local list.
+            return withTimeoutOrNull(10_000) {
+                listService.fetchMergedList()
+            } ?: PendingList(local)
+        } catch (e: HttpClientException) {
+            currentCoroutineContext().ensureActive()
+            return PendingList(local)
+        } catch (e: ServerErrorException) {
+            currentCoroutineContext().ensureActive()
+            return PendingList(local)
+        } finally {
+            publishState(SynchronizationState.Idle)
+        }
+    }
+
 
     @OptIn(ExperimentalTime::class)
     suspend fun loadOnlineListOnSignIn(): PendingList? {

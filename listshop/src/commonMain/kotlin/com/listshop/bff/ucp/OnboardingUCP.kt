@@ -60,11 +60,10 @@ class OnboardingUCP internal constructor(
     @Throws(Exception::class)
     suspend fun signUp(
         userName: String,
-        password: String,
-        connectionStatus: ConnectionStatus
-    ): LegacyBFFResult<Pair<TransitionViewState, TagTree>> {
+        password: String
+    ): BFFResult<Unit> {
         val useCase =
-            SignUp(userName, password, connectionStatus, userService, syncService, listService, analyticsHandle)
+            SignUp(userName, password, sessionCoordinator, analyticsHandle)
         return useCase.process()
     }
 

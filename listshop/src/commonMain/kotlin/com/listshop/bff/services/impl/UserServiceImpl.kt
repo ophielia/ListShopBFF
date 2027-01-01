@@ -70,6 +70,16 @@ class UserServiceImpl internal constructor(
         applicationStateStore.updateAuthenticationState(AuthenticationState.Authenticated)
     }
 
+    override suspend fun signUp(userName: String, password: String) : String= withContext(Dispatchers.Default) {
+        val postSignupUser = prepareUserObject(userName, password)
+        val postDeviceInfo = buildDeviceInfo()
+        val postSignUp = PostUserSignup(postSignupUser, postDeviceInfo, true)
+
+        val token =  remoteApi.signUpUser(postSignUp)
+        analyticsHandle.listShopAnalytics.debug("the token is : ${token.substring(0,5)}")
+        return@withContext token
+    }
+
     override suspend fun checkUserNameTaken(userName: String): Boolean = withContext(Dispatchers.Default) {
         val safeUserName = userName.substring(0, min(255, userName.length))
         if (safeUserName.isEmpty()) {

@@ -2,115 +2,62 @@ package com.listshop.bff.usecases.onboarding
 
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
-import com.listshop.bff.data.bff.BFFErrorSubtype
-import com.listshop.bff.data.bff.BFFErrorType
-import com.listshop.bff.data.bff.LegacyBFFError
-import com.listshop.bff.data.bff.LegacyBFFError.Companion.rawErrorFromException
-import com.listshop.bff.data.bff.LegacyBFFResult
-import com.listshop.bff.data.model.ListShoppingList
-import com.listshop.bff.data.model.ShoppingList
-import com.listshop.bff.data.state.ConnectionStatus
-import com.listshop.bff.data.state.TransitionViewState
-import com.listshop.bff.exceptions.BadParameterException
-import com.listshop.bff.exceptions.OfflineException
-import com.listshop.bff.services.ListService
-import com.listshop.bff.services.SyncService
-import com.listshop.bff.services.TagTree
-import com.listshop.bff.services.UserService
+import com.listshop.analytics.error
+import com.listshop.bff.data.bff.BFFError
+import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.ValidationReason
+import com.listshop.bff.data.bff.toAuthenticationError
+import com.listshop.bff.exceptions.SessionLoadDataException
+import com.listshop.bff.services.SessionCoordinator
+import io.ktor.utils.io.*
 
 class SignUp internal constructor(
     private val userName: String,
     private val password: String,
-    private val connectionStatus: ConnectionStatus,
-    private val userService: UserService,
-    private val syncService: SyncService,
-    private val listService: ListService,
+    private val sessionCoordinator: SessionCoordinator,
     private val analyticsHandle: AnalyticsHandle
 ) {
 
-    suspend fun process(): LegacyBFFResult<Pair<TransitionViewState, TagTree>> {
+    suspend fun process(): BFFResult<Unit> {
         // validate input
         analyticsHandle.debug("SignUp - begin use case")
-        try {
-            checkOnlineStatus()
-            checkParameters()
-        } catch (e: Exception) {
-            analyticsHandle.listShopAnalytics.error("parameters invalid or offline")
-            return LegacyBFFResult.Failure(rawErrorFromException(e))
+        val errors = checkParameters()
+        if (!errors.isEmpty()) {
+            return BFFResult.Failure(BFFError.Validation(errors))
         }
 
         // signup user - (setting all session stuff in method)
         try {
-            userService.signUpUser(userName, password)
-        } catch (exception: Exception) {
-            analyticsHandle.listShopAnalytics.error("call to signup failed")
-            return LegacyBFFResult.Failure(rawErrorFromException(exception))
-        }
-
-        // (skipping statistics - for now)
-
-        var shoppingList: ShoppingList?
-        try {
-            // merge local list with server
-            // the server list was created with the user - now we'll "upload" the
-            // local list (if there is one)
-            shoppingList = listService.mergeLocalWithServerList()
+            sessionCoordinator.signUp(userName, password)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SessionLoadDataException) {
+            // Authentication succeeded, subsequent data loading failed
+            analyticsHandle.error(
+                "Unable to load some data post create user - ${e.message}"
+            )
         } catch (e: Exception) {
-            // if we fail here, it's because the merge with the server failed, but
-            // we know that the list was created on the server, so we can continue with the local list
-            analyticsHandle.listShopAnalytics.error("merging the list failed")
-            shoppingList = listService.retrieveLocalList()
-            if (shoppingList == null || shoppingList.externalId == null) {
-                // this is an error - the user has to have a list
-                val bfferror = LegacyBFFError(
-                    BFFErrorType.DATABASE,
-                    BFFErrorSubtype.DATA_NOT_FOUND,
-                    "error after signing up, list retrieval failed"
-                )
-                return LegacyBFFResult.Failure(bfferror)
-            }
+            analyticsHandle.error("Error creating user - ${e.message}")
+            return BFFResult.Failure(e.toAuthenticationError())
         }
-        var tagTree: TagTree = TagTree()
-        var listOfLists = listOf<ShoppingList>()
-        try {
-            // get list of lists
-            listOfLists = listService.retrieveListOfLists()
-
-
-            // sync local data
-            val tagTree = syncService.syncLookupData(connectionStatus)
-
-            // return tag tree, list, and list of lists
-            val wrappedLists = ListShoppingList(listOfLists)
-            val viewState = TransitionViewState.ListScreen(shoppingList ?: ShoppingList.empty(), wrappedLists)
-            analyticsHandle.debug("SignUp - end use case")
-            return LegacyBFFResult.Success(Pair(viewState, tagTree))
-        } catch (e: Exception) {
-            // we're swallowing errors here - the main thing is that the
-            // user was created
-            analyticsHandle.listShopAnalytics.error("processing post sign up failed, returning empty lists")
-            val wrappedLists = ListShoppingList(listOfLists)
-            val viewState = TransitionViewState.ListScreen(shoppingList ?: ShoppingList.empty(), wrappedLists)
-            return LegacyBFFResult.Success(Pair(viewState, tagTree))
-
-        }
+        return BFFResult.Success(Unit)
     }
 
-    private fun checkParameters() {
+    private fun checkParameters(): List<ValidationReason> {
+        var validations = mutableListOf<ValidationReason>()
         if (userName.isBlank() || password.isBlank()) {
-            throw BadParameterException("userName or password is blank")
+            validations.add(ValidationReason.InvalidEmail)
         }
         if (userName.length > 255) {
-            throw BadParameterException("userName too long")
+            validations.add(ValidationReason.InvalidEmail)
         }
         if (password.length > 255) {
-            throw BadParameterException("password too long")
+            validations.add(ValidationReason.PasswordTooLong(50))
         }
+        if (password.length < 10) {
+            validations.add(ValidationReason.PasswordTooShort(10))
+        }
+        return validations
     }
 
-    private fun checkOnlineStatus() {
-        if (connectionStatus != ConnectionStatus.Online) {
-            throw OfflineException("User cannot signup while offline")
-        }
-    }
 }

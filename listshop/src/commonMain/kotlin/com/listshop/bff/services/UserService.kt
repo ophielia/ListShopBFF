@@ -12,5 +12,6 @@ interface UserService {
     suspend fun requestPasswordReset(userName: String)
     suspend fun deleteUser()
     suspend fun signUpUser(userName: String, password: String)
+    suspend fun signUp(userName: String, password: String):String
 
 }

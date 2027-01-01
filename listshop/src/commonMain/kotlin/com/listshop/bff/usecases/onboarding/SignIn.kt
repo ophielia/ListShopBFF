@@ -7,7 +7,7 @@ import com.listshop.bff.data.bff.AuthenticationFailure
 import com.listshop.bff.data.bff.BFFError
 import com.listshop.bff.data.bff.BFFResult
 import com.listshop.bff.data.bff.FailureReason
-import com.listshop.bff.data.bff.toSignInError
+import com.listshop.bff.data.bff.toAuthenticationError
 import com.listshop.bff.exceptions.AuthenticationException
 import com.listshop.bff.exceptions.AuthorizationException
 import com.listshop.bff.exceptions.LoginBadCredentialsException
@@ -44,7 +44,7 @@ class SignIn internal constructor(
             )
         } catch (e: Exception) {
             analyticsHandle.error("Error signing in - ${e.message}")
-            return BFFResult.Failure(e.toSignInError())
+            return BFFResult.Failure(e.toAuthenticationError())
         }
         return BFFResult.Success(value = Unit)
     }

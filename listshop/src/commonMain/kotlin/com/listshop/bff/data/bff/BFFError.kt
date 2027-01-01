@@ -17,6 +17,7 @@ sealed interface BFFError {
 sealed interface ValidationReason {
     data object InvalidEmail : ValidationReason
     data class PasswordTooShort(val minimumLength: Int) : ValidationReason
+    data class PasswordTooLong(val maximumLength: Int) : ValidationReason
 }
 
 enum class AuthenticationFailure { InvalidCredentials, ServerError, Offline, LogoutError }
