@@ -54,21 +54,7 @@ class UserServiceImpl internal constructor(
 
     }
 
-    override suspend fun signUpUser(userName: String, password: String) = withContext(Dispatchers.Default) {
-        val postSignupUser = prepareUserObject(userName, password)
-        val postDeviceInfo = buildDeviceInfo()
-        val postSignUp = PostUserSignup(postSignupUser, postDeviceInfo, true)
 
-        val token = remoteApi.signUpUser(postSignUp)
-        analyticsHandle.listShopAnalytics.debug("the token is : " + token)
-        // save results
-
-        sessionService.setUserLastSignedInToNow()
-        sessionService.setUserToken(token)
-        sessionService.setUserName(userName)
-        sessionService.setUserCreatedOnServerToNow()
-        applicationStateStore.updateAuthenticationState(AuthenticationState.Authenticated)
-    }
 
     override suspend fun signUp(userName: String, password: String) : String= withContext(Dispatchers.Default) {
         val postSignupUser = prepareUserObject(userName, password)
