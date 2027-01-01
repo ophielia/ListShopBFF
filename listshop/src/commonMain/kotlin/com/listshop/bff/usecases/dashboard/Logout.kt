@@ -2,38 +2,31 @@ package com.listshop.bff.usecases.dashboard
 
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
-import com.listshop.bff.SessionScopeManager
-import com.listshop.bff.TagTreeStore
-import com.listshop.bff.data.bff.LegacyBFFResult
-import com.listshop.bff.data.state.ConnectionStatus
-import com.listshop.bff.services.SyncService
-import com.listshop.bff.services.TagTree
-import com.listshop.bff.services.UserService
+import com.listshop.analytics.error
+import com.listshop.bff.data.bff.BFFResult
+import com.listshop.bff.data.bff.toBFFError
+import com.listshop.bff.exceptions.SessionInvalidationException
+import com.listshop.bff.services.SessionCoordinator
+import io.ktor.utils.io.*
 
 class Logout internal constructor(
-    private val connectionStatus: ConnectionStatus,
-    private val userService: UserService,
-    private val syncService: SyncService,
-    private val sessionScopeManager: SessionScopeManager,
-    private val tagTreeStore: TagTreeStore,
+    private val sessionCoordinator: SessionCoordinator,
     private val analyticsHandle: AnalyticsHandle
 ) {
-    suspend fun process(): LegacyBFFResult<TagTree> {
+    suspend fun process(): BFFResult<Unit> {
         analyticsHandle.debug("Logout - begin use case")
-        val isOffline = connectionStatus != ConnectionStatus.Online
 
         // logout User
-        sessionScopeManager.execute { userService.logoutUser(isOffline) }
-
-        // invalidate session
-        sessionScopeManager.reset()
-        tagTreeStore.publish(null)
-        // sync lookup data
-        val tagTree = sessionScopeManager.execute {
-            syncService.syncLookupData(connectionStatus)
+        try {
+            sessionCoordinator.logout()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SessionInvalidationException) {
+            analyticsHandle.error("Logout - error while logging out user ${e}")
+            return BFFResult.Failure(e.toBFFError())
         }
         analyticsHandle.debug("Logout - end use case")
-        return LegacyBFFResult.Success(tagTree)
+        return BFFResult.Success(Unit)
     }
 
 }

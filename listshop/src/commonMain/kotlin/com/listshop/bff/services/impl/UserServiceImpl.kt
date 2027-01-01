@@ -64,22 +64,6 @@ class UserServiceImpl internal constructor(
         applicationStateStore.updateAuthenticationState(AuthenticationState.LoggedOut)
     }
 
-    override suspend fun signInUser(userName: String, password: String) = withContext(Dispatchers.Default) {
-        val postLoginUser = prepareUserSigninObject(userName, password)
-
-        val token = remoteApi.signInUser(postLoginUser)
-        analyticsHandle.listShopAnalytics.debug("the token is : " + token)
-
-        // save results
-
-        sessionService.setUserLastSignedInToNow()
-        sessionService.setUserToken(token)
-        sessionService.setUserName(userName)
-        applicationStateStore.updateAuthenticationState(AuthenticationState.Authenticated)
-        // refresh user properties
-        refreshUserProperties()
-    }
-
     override suspend fun signIn(userName: String, password: String): String = withContext(Dispatchers.Default) {
         val postLoginUser = prepareUserSigninObject(userName, password)
 
@@ -166,7 +150,7 @@ class UserServiceImpl internal constructor(
             remoteApi.changePassword(payload)
         }
 
-    private suspend fun logoutOnServer() {
+    override suspend fun logoutOnServer() : Unit {
         // logout on the server
         try {
             remoteApi.logoutUser()

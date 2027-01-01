@@ -2,33 +2,16 @@ package com.listshop.bff.services.impl
 
 import com.listshop.analytics.AnalyticsHandle
 import com.listshop.analytics.debug
-import com.listshop.bff.ApplicationStateStore
-import com.listshop.bff.CurrentListCoordinator
-import com.listshop.bff.PendingList
-import com.listshop.bff.SessionScopeManager
-import com.listshop.bff.ShoppingListStore
-import com.listshop.bff.TagTreeStore
+import com.listshop.bff.*
+import com.listshop.bff.data.model.ShoppingList
 import com.listshop.bff.data.state.UserSessionState
-import com.listshop.bff.exceptions.AuthenticationException
-import com.listshop.bff.exceptions.AuthorizationException
-import com.listshop.bff.exceptions.LoginBadCredentialsException
-import com.listshop.bff.exceptions.LoginException
-import com.listshop.bff.exceptions.LoginServerException
-import com.listshop.bff.exceptions.NonProvisionedException
-import com.listshop.bff.exceptions.RequiresOnlineException
-import com.listshop.bff.exceptions.ServerErrorException
-import com.listshop.bff.exceptions.SessionInitializationException
-import com.listshop.bff.exceptions.SessionLoadDataException
-import com.listshop.bff.services.AuthenticationState
-import com.listshop.bff.services.ConnectivityState
-import com.listshop.bff.services.ListService
-import com.listshop.bff.services.SessionCoordinator
-import com.listshop.bff.services.SessionService
-import com.listshop.bff.services.SyncService
-import com.listshop.bff.services.TagService
-import com.listshop.bff.services.UserService
-import io.ktor.utils.io.CancellationException
-import kotlinx.coroutines.*
+import com.listshop.bff.exceptions.*
+import com.listshop.bff.services.*
+import io.ktor.utils.io.*
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 internal class SessionCoordinatorImpl(
     private val sessionScopeManager: SessionScopeManager,
@@ -51,23 +34,13 @@ internal class SessionCoordinatorImpl(
             sessionService.setUserLastSeenToNow()
             publishAuthenticationState()
 
-            restoreDataForUser(snapshot, online,
-                {syncCoordinator.loadOnlineListOnStartup()},
+            restoreDataForUser(
+                snapshot, online,
+                { syncCoordinator.loadOnlineListOnStartup() },
                 { listService.retrieveOrCreateLocalList()?.let { PendingList(it) } })
         }
     }
 
-    private suspend fun publishAuthenticationState() {
-
-        val userSession = sessionService.currentUserSession()
-        val authenticationState = when (userSession.sessionState) {
-            UserSessionState.User -> AuthenticationState.Authenticated
-            UserSessionState.UserLoggedOut -> AuthenticationState.LoggedOut
-            UserSessionState.Anon, UserSessionState.AnonNoList -> AuthenticationState.Anonymous
-        }
-        currentCoroutineContext().ensureActive()
-        appStateStore.updateAuthenticationState(authenticationState)
-    }
 
     override suspend fun signIn(userName: String, password: String) {
         // check online - login can only be done when online
@@ -99,14 +72,15 @@ internal class SessionCoordinatorImpl(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                throw SessionInitializationException("Failed to update session on login",e)
+                throw SessionInitializationException("Failed to update session on login", e)
             }
             appStateStore.updateAuthenticationState(AuthenticationState.Authenticated)
             // load data for user
             try {
                 val snapshot = listStore.coordinator.committedSnapshot()
-                restoreDataForUser(snapshot, true,
-                    {syncCoordinator.loadOnlineListOnSignIn()},
+                restoreDataForUser(
+                    snapshot, true,
+                    { syncCoordinator.loadOnlineListOnSignIn() },
                     { null })
                 // refresh user properties
                 userService.refreshUserProperties()
@@ -118,23 +92,96 @@ internal class SessionCoordinatorImpl(
         }
 
 
-
     }
 
-    private suspend fun restoreDataForUser(snapshot: CurrentListCoordinator.Snapshot,
-                                           online: Boolean,
-                                           loadList: suspend () -> PendingList? = { null},
-                                           loadFallback: suspend () -> PendingList? = { null }
-    ):Unit = coroutineScope {
+    override suspend fun signUp(userName: String, password: String) {}
+    override suspend fun logout() {
+        val isOnline = appStateStore.currentApplicationState.value.connectivity == ConnectivityState.Online
+
+        sessionScopeManager.execute {
+            try {
+                if (isOnline) userService.logoutUser(!isOnline)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // we swallow other exceptions, since a server login isn't
+                // necessary for logging out a user on this device
+                analyticsHandle.debug("Failed to logout user on server with ${e}")
+            }
+
+            // logout on device
+            try {
+                sessionService.updateSessionOnLogout()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                analyticsHandle.debug("Failed to invalidate session with ${e}")
+                throw SessionInvalidationException("Failed to update session on login", e)
+            }
+            publishAuthenticationState()
+        }
+
+        sessionScopeManager.reset()
+        clearDataForUser( isOnline )
+    }
+
+
+    override suspend fun deleteAccount() {}
+
+    private suspend fun publishAuthenticationState() {
+
+        val userSession = sessionService.currentUserSession()
+        val authenticationState = when (userSession.sessionState) {
+            UserSessionState.User -> AuthenticationState.Authenticated
+            UserSessionState.UserLoggedOut -> AuthenticationState.LoggedOut
+            UserSessionState.Anon, UserSessionState.AnonNoList -> AuthenticationState.Anonymous
+        }
+        currentCoroutineContext().ensureActive()
+        appStateStore.updateAuthenticationState(authenticationState)
+    }
+
+    private suspend fun clearDataForUser(
+        online: Boolean,
+    ): Unit = coroutineScope {
+        // clear user data - list and tag tree
+        listService.clearCurrentList()
+        tagService.clearCurrentTagTree()
+
+        // reprovision with new empty list and standard tags
+        // refresh data if possible
+        try {
+            if (online) syncService.refreshLookupData()
+        } catch (e: Exception) {
+            analyticsHandle.debug("Exception while refreshing lookup data ${e}")
+        }
+        val tree = async { tagService.buildTagTree() }
+        val list = listService.retrieveOrCreateLocalList() ?: ShoppingList.empty()
+        listStore.coordinator.publish(
+            listStore.coordinator.committedSnapshot(),
+            PendingList(list)
+        )
+
+        val readyTree = tree.await()
+        ensureActive()
+        tagTreeStore.publish(readyTree)
+    }
+
+    private suspend fun restoreDataForUser(
+        snapshot: CurrentListCoordinator.Snapshot,
+        online: Boolean,
+        loadList: suspend () -> PendingList? = { null },
+        loadFallback: suspend () -> PendingList? = { null }
+    ): Unit = coroutineScope {
         // Fetch in parallel with provisioning, but defer all local writes until setup succeeds.
-        val remote = if (online && appStateStore.currentApplicationState.value.authentication == AuthenticationState.Authenticated) {
-            async { loadList() }  //syncCoordinator.loadOnlineListOnLogin()
-        } else null
+        val remote =
+            if (online && appStateStore.currentApplicationState.value.authentication == AuthenticationState.Authenticated) {
+                async { loadList() }  //syncCoordinator.loadOnlineListOnLogin()
+            } else null
 
         try {
             if (online) syncService.refreshLookupData()
         } catch (e: Exception) {
-            analyticsHandle.debug("Error while refreshing lookup data")
+            analyticsHandle.debug("Exception while refreshing lookup data ${e}")
         }
         if (!syncService.isProvisioned()) throw NonProvisionedException("Application is not yet provisioned.")
 
@@ -152,7 +199,4 @@ internal class SessionCoordinatorImpl(
 
     }
 
-    override suspend fun signUp(userName: String, password: String) {}
-    override suspend fun logout() {}
-    override suspend fun deleteAccount() {}
 }

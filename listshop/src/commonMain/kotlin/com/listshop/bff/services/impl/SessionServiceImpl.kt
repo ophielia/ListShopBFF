@@ -67,6 +67,17 @@ class SessionServiceImpl internal constructor(
         }
     }
 
+    override suspend fun updateSessionOnLogout() = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val userName = getUserInfo().userName
+            clearSessionDataLocked()
+            val userInfo = getUserInfo()
+            userInfo.userName = userName
+            updateUserInfo(userInfo)
+            refreshOrInitializeUserSession()
+        }
+    }
+
     private fun getOrCreateDishMemoryInternal(): DishSessionMemory {
         if (_dishSessionMemory == null) {
             _dishSessionMemory = DishSessionMemory()
@@ -204,13 +215,17 @@ class SessionServiceImpl internal constructor(
 
     override suspend fun clearSessionData() = withContext(Dispatchers.Default) {
         mutex.withLock {
-            clearUserInfo()
-            clearListInfo()
-            clearUserProperties()
+            clearSessionDataLocked()
             refreshOrInitializeUserSession()
         }
     }
 
+
+    private suspend fun clearSessionDataLocked() {
+        clearUserInfo()
+        clearListInfo()
+        clearUserProperties()
+    }
 
     private suspend fun clearUserProperties() {
         sessionRepo.deleteAllUserProperties()

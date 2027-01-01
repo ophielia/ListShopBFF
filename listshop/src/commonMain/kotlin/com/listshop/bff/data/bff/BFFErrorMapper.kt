@@ -5,6 +5,7 @@ import com.listshop.bff.exceptions.LoginServerException
 import com.listshop.bff.exceptions.RequiresOnlineException
 import com.listshop.bff.exceptions.ServerErrorException
 import com.listshop.bff.exceptions.SessionInitializationException
+import com.listshop.bff.exceptions.SessionInvalidationException
 import kotlinx.coroutines.CancellationException
 
 internal fun Exception.toBFFError(): BFFError = when (this) {
@@ -14,7 +15,7 @@ internal fun Exception.toBFFError(): BFFError = when (this) {
     is ServerErrorException -> BFFError.OperationFailed(FailureReason.ServerFailure)
     is SessionInitializationException ->
         BFFError.OperationFailed(FailureReason.LocalStorageUnavailable)
-
+    is SessionInvalidationException -> BFFError.Authentication(reason = AuthenticationFailure.LogoutError)
     else -> BFFError.Unexpected
 }
 

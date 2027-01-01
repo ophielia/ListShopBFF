@@ -4,5 +4,7 @@ open class SessionException(message: String? = null, cause: Throwable? = null) :
 
 class SessionInitializationException(message: String? = null, cause: Throwable? = null) : SessionException(message, cause)
 
+class SessionInvalidationException(message: String? = null, cause: Throwable? = null) : SessionException(message, cause)
+
 class SessionLoadDataException(message: String? = null, cause: Throwable? = null) : SessionException(message, cause)
 

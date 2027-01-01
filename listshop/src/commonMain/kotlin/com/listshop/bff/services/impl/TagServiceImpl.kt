@@ -2,6 +2,7 @@ package com.listshop.bff.services.impl
 
 import com.listshop.analytics.AppInfo
 import com.listshop.analytics.ListShopAnalytics
+import com.listshop.bff.TagTreeStore
 import com.listshop.bff.data.model.ShoppingListTag
 import com.listshop.bff.data.model.Tag
 import com.listshop.bff.data.model.TagType
@@ -24,6 +25,7 @@ class TagServiceImpl internal constructor(
 
     private val tagApi: TagApi,
     private val tagRepo: TagRepository,
+    private val tagTreeStore: TagTreeStore,
     private val layoutService: LayoutService,
     private val sessionService: SessionService,
     val appInfo: AppInfo,
@@ -50,6 +52,10 @@ class TagServiceImpl internal constructor(
         tagTree
     }
 
+    override suspend fun clearCurrentTagTree(): Unit = withContext(Dispatchers.Default) {
+        tagRepo.clearLocalUserTags()
+        tagTreeStore.publish(null)
+    }
     override suspend fun createTag(
         tagName: String,
         parentId: String,

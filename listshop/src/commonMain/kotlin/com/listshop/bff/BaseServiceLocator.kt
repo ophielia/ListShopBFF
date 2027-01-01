@@ -133,6 +133,7 @@ internal abstract class BaseServiceLocator(
     override val dashboardUCP: DashboardUCP by lazy {
         DashboardUCP(
             sessionScopeManager = sessionScopeManager,
+            sessionCoordinator = sessionCoordinator,
             userService = userService,
             tagService = tagService,
             syncService = syncService,
@@ -211,6 +212,7 @@ internal abstract class BaseServiceLocator(
             tagRepo = tagRepository,
             layoutService = layoutService,
             sessionService = sessionService,
+            tagTreeStore = tagTreeStore,
             appInfo = appInfo,
             listShopAnalytics = listShopAnalytics
         )

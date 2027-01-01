@@ -3,13 +3,12 @@ package com.listshop.bff.client.usecases.dashboard
 import com.listshop.analytics.*
 import com.listshop.bff.TestDatabaseHelper
 import com.listshop.bff.TestServiceLocator
-import com.listshop.bff.data.bff.LegacyBFFResult
+import com.listshop.bff.data.bff.BFFResult
 import com.listshop.bff.data.model.Tag
 import com.listshop.bff.data.remote.ApiLayout
 import com.listshop.bff.data.remote.ApiTagList
-import com.listshop.bff.data.state.ConnectionStatus
-import com.listshop.bff.exceptions.LoggedOutException
-import com.listshop.bff.services.TagTree
+import com.listshop.bff.services.ConnectivityState
+import com.listshop.bff.services.OfflineReason
 import com.listshop.bff.services.TestSampleProvider
 import com.listshop.bff.test.server.TestDispatcherBuilder
 import com.listshop.bff.ucp.DashboardUCP
@@ -18,6 +17,8 @@ import okhttp3.mockwebserver.MockWebServer
 import kotlin.test.*
 
 class LogoutTest {
+
+    private lateinit var locator: TestServiceLocator
 
     var useCaseProvider: DashboardUCP? = null
 
@@ -69,7 +70,8 @@ class LogoutTest {
             deviceId = "deviceId"
         )
 
-        val locator: TestServiceLocator = TestServiceLocator(analyticsHandle!!, appInfo)
+        locator = TestServiceLocator(analyticsHandle!!, appInfo)
+        locator.setConnectivity(ConnectivityState.Online)
         databaseTestHelper = locator.testDBHelper
 
         useCaseProvider = locator.dashboardUCP
@@ -79,7 +81,7 @@ class LogoutTest {
     @Test
     fun `when i logout a user, the api calls are made`(): Unit = runBlocking {
         // setup database / context
-        initializeContext()
+
         val loggedInUser = databaseTestHelper?.standardUser()
         databaseTestHelper?.setUser(loggedInUser)
 
@@ -90,56 +92,36 @@ class LogoutTest {
             .withConfigFile("standardTagConfig.json")
             .build()
 
-        val connectionStatus = ConnectionStatus.Online
-
         mockWebServer.dispatcher = testDispatcher
-        var result = useCaseProvider?.logout(connectionStatus)
+        val result = useCaseProvider?.logout()
         assertNotNull(result)
-        assertTrue(result is LegacyBFFResult.Success<*>)
+        assertTrue(result is BFFResult.Success<*>)
     }
 
     @Test
     fun `when i logout a user while offline, the call succeeds`(): Unit = runBlocking {
         // setup database / context
-        initializeContext()
+
         val loggedInUser = databaseTestHelper?.standardUser()
         databaseTestHelper?.setUser(loggedInUser)
         saveLocalTags()
         saveLocalLayout()
 
-        // configure api calls
-        val testDispatcher = TestDispatcherBuilder("dashboard/logoutUser")
-            .withConfigFile("postLogoutUser.json")
-            .build()
-
-        val connectionStatus = ConnectionStatus.Offline
-
-        mockWebServer.dispatcher = testDispatcher
-
-        var result = useCaseProvider?.logout(connectionStatus)
-        assertNotNull(result)
-        assertTrue(result is LegacyBFFResult.Success<TagTree>)
-        val resultValue = result.value as TagTree
-        assertNotNull(resultValue)
-        assertTrue(resultValue.isFilled())
+        locator.setConnectivity(ConnectivityState.Offline(OfflineReason.NoNetwork))
+        val result = useCaseProvider?.logout()
+        assertTrue(result is BFFResult.Success<Unit>)
+        assertEquals(0, mockWebServer.requestCount)
+        val user = assertNotNull(databaseTestHelper?.currentUserInfo()?.firstOrNull())
+        assertEquals(loggedInUser?.userName, user.userName)
+        assertNull(user.userToken)
+        assertTrue(assertNotNull(locator.observables.tagTree.value).isFilled())
     }
 
-    @Test
-    fun `when i logout a user which is not logged in, the call fails`(): Unit = runBlocking {
-        // setup database / context
-        initializeContext()
-
-        val provider = assertNotNull(useCaseProvider)
-        val exception = assertFailsWith<LoggedOutException> {
-            provider.logout(ConnectionStatus.Online)
-        }
-        assertEquals("User cannot logout when not logged in", exception.message)
-    }
 
     @Test
     fun `when i logout a user, the session is cleared`(): Unit = runBlocking {
         // setup database / context
-        initializeContext()
+
         val loggedInUser = databaseTestHelper?.standardUser()
         databaseTestHelper?.setUser(loggedInUser)
         val standardListInfo = databaseTestHelper?.standardListInfo()
@@ -153,15 +135,15 @@ class LogoutTest {
             .build()
         mockWebServer.dispatcher = testDispatcher
 
-        val connectionStatus = ConnectionStatus.Online
 
-        var result = useCaseProvider?.logout(connectionStatus)
+        val result = useCaseProvider?.logout()
         assertNotNull(result)
-        assertTrue(result is LegacyBFFResult.Success<*>)
+        assertTrue(result is BFFResult.Success<Unit>)
         // assert session is cleared
         val listInfo = databaseTestHelper?.currentListInfo()?.first()
         val userInfo = databaseTestHelper?.currentUserInfo()?.first()
-        assertNull(userInfo?.userToken)
+        assertEquals(loggedInUser?.userName, assertNotNull(userInfo).userName)
+        assertNull(userInfo.userToken)
         assertNull(listInfo?.serverListId)
     }
 
@@ -181,6 +163,7 @@ class LogoutTest {
 
     @AfterTest
     fun shutDown() {
+        locator.close()
         mockWebServer.shutdown()
     }
 }

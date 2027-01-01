@@ -2,7 +2,9 @@ package com.listshop.bff
 
 import com.listshop.analytics.Analytics
 import com.listshop.analytics.initDummyAnalytics
-import com.listshop.bff.data.state.ConnectionStatus
+import com.listshop.bff.data.session.UserSession
+import com.listshop.bff.data.state.UserSessionState
+import com.listshop.bff.services.impl.SessionCoordinatorImpl
 import com.listshop.bff.services.*
 import com.listshop.bff.ucp.DashboardUCP
 import dev.mokkery.mock
@@ -69,33 +71,58 @@ class SessionScopeManagerTest {
             override suspend fun logoutUser(isOffline: Boolean) {
                 started.complete(Unit)
                 release.await()
+            }
+        }
+        val sessionService = object : SessionService by mock<SessionService>() {
+            override suspend fun updateSessionOnLogout() {
                 cleared = true
             }
+
+            override suspend fun currentUserSession() = UserSession(
+                null, null, null, null, UserSessionState.UserLoggedOut,
+                appVersion = "", appBuild = "", baseUrl = ""
+            )
+        }
+        val tags = object : TagService by mock<TagService>() {
+            override suspend fun clearCurrentTagTree() = Unit
+            override suspend fun buildTagTree() = TagTree()
+        }
+        val lists = object : ListService by mock<ListService>() {
+            override suspend fun clearCurrentList() = Unit
+            override suspend fun retrieveOrCreateLocalList() = null
         }
         var refreshed = false
         val sync = object : SyncService by mock<SyncService>() {
-            override suspend fun syncLookupData(connectionStatus: ConnectionStatus): TagTree {
+            override suspend fun refreshLookupData() {
                 refreshed = true
-                return TagTree()
             }
         }
         val analytics = initDummyAnalytics(object : Analytics {
             override fun sendEvent(eventName: String, eventArgs: Map<String, Any>) = Unit
         })
+        val appState = ApplicationStateStore().apply {
+            updateConnectivity(ConnectivityState.Online)
+            updateAuthenticationState(AuthenticationState.Authenticated)
+        }
+        val treeStore = TagTreeStore()
+        val coordinator = SessionCoordinatorImpl(
+            sessions, appState, users, sessionService, sync, tags, treeStore,
+            lists, ShoppingListStore(), analytics
+        )
         val dashboard = DashboardUCP(
-            users, mock<TagService>(), sync, TagTreeStore(),
-            sessions, backgroundScope, mock<ListService>(), analytics
+            users, tags, sync, treeStore, sessions, coordinator, backgroundScope, lists, analytics
         )
         val previous = backgroundScope.launch { sessions.execute { awaitCancellation() } }
         runCurrent()
         assertTrue(previous.isActive)
-        val screen = launch { dashboard.logout(ConnectionStatus.Offline) }
+        val screen = launch { dashboard.logout() }
         started.await()
-        screen.cancel()
+        screen.cancelAndJoin()
         release.complete(Unit)
         runCurrent()
 
         assertTrue(cleared)
+        assertEquals(AuthenticationState.LoggedOut, appState.currentApplicationState.value.authentication)
         assertTrue(previous.isCancelled, "Logout cleared credentials but left the old session active")
         assertTrue(refreshed)
         assertTrue(sessions.execute { isActive })

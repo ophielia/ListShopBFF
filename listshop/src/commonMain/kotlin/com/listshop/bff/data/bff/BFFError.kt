@@ -19,6 +19,6 @@ sealed interface ValidationReason {
     data class PasswordTooShort(val minimumLength: Int) : ValidationReason
 }
 
-enum class AuthenticationFailure { InvalidCredentials, ServerError, Offline }
+enum class AuthenticationFailure { InvalidCredentials, ServerError, Offline, LogoutError }
 enum class ConflictReason { StaleResolution, ResolutionInProgress }
 enum class FailureReason { LocalStorageUnavailable, ServerFailure }

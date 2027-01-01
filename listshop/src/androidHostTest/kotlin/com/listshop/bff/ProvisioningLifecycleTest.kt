@@ -276,10 +276,10 @@ class ProvisioningLifecycleTest {
         if (status == ConnectionStatus.Online) {
             server.enqueue(MockResponse().setResponseCode(200))
             server.enqueue(MockResponse().setResponseCode(503))
-            assertFailsWith<ServerErrorException> { sdk.dashboardUCP.logout(status) }
+            assertFailsWith<ServerErrorException> { sdk.dashboardUCP.logout() }
             assertRequests("/auth/logout", "/v2/tag")
         } else {
-            assertIs<LegacyBFFResult.Success<*>>(sdk.dashboardUCP.logout(status))
+            assertIs<LegacyBFFResult.Success<*>>(sdk.dashboardUCP.logout())
             assertEquals(0, server.requestCount)
         }
 
@@ -353,7 +353,7 @@ class ProvisioningLifecycleTest {
             assertNull(changes.receive())
             sdk.listUCP.setCurrentList("51210")
             assertEquals("51210", withTimeout(5_000) { changes.receive() })
-            assertIs<LegacyBFFResult.Success<*>>(sdk.dashboardUCP.logout(ConnectionStatus.Offline))
+            assertIs<LegacyBFFResult.Success<*>>(sdk.dashboardUCP.logout())
             assertNull(sdk.observables.currentShoppingList.value?.externalId, "Logout must clear the published list")
             assertNull(withTimeout(5_000) { changes.receive() })
             sdk.sessionService.setUserToken("new-session")
@@ -379,7 +379,7 @@ class ProvisioningLifecycleTest {
         val selection = async { sdk.listUCP.setCurrentList("51210") }
         try {
             withTimeout(5_000) { requested.await() }
-            assertIs<LegacyBFFResult.Success<*>>(sdk.dashboardUCP.logout(ConnectionStatus.Offline))
+            assertIs<LegacyBFFResult.Success<*>>(sdk.dashboardUCP.logout())
             assertNull(db.currentListInfo().firstOrNull()?.serverListId)
         } finally {
             release.countDown()

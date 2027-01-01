@@ -3,6 +3,7 @@ package com.listshop.bff.services.impl
 
 import com.listshop.analytics.AppInfo
 import com.listshop.analytics.ClientType
+import com.listshop.bff.TagTreeStore
 import com.listshop.bff.data.model.TagType
 import com.listshop.bff.remote.TagApi
 import com.listshop.bff.repositories.TagRepository
@@ -46,7 +47,8 @@ class TagServiceImplTest {
             tagRepo = tagRepo,
             layoutService = layoutService,
             sessionService = sessionService,
-            appInfo = appInfo
+            appInfo = appInfo,
+            tagTreeStore = TagTreeStore()
         )
     }
 
