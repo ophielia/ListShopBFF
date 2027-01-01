@@ -5,18 +5,20 @@ import com.listshop.bff.services.*
 import com.listshop.bff.ucp.*
 
 data class SDKHandle(
-    val application: Application,
-    val capabilities: Capabilities,
-    val environment: Environment,
+    override val application: Application,
+    override val capabilities: Capabilities,
+    override val environment: Environment,
     private val lifetime: AutoCloseable,
-    val observables: Observables,
-    val onboardingUCP: OnboardingUCP,
-    val dashboardUCP: DashboardUCP,
-    val tagUCP: TagUCP,
-    val listManagementUCP: ListManagementUCP,
-    val listUCP: ListUCP,
+    override val observables: Observables,
+    override val onboardingUCP: OnboardingUCP,
+    override val dashboardUCP: DashboardUCP,
+    override val tagUCP: TagUCP,
+    override val listManagementUCP: ListManagementUCP,
+    override val listUCP: ListUCP,
     val sessionService: SessionService,
-    val synchronization: Synchronization,
-    val systemUCP: SystemUCP,
+    override val synchronization: Synchronization,
+    override val systemUCP: SystemUCP,
     val appAnalytics: AppAnalytics,
-) : AutoCloseable by lifetime
+) : ListShopBFF, AutoCloseable {
+    override fun close() = lifetime.close()
+}
