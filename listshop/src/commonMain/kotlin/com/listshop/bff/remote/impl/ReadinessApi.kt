@@ -7,7 +7,7 @@ import io.ktor.client.request.prepareGet
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 
-internal const val READINESS_PATH = "/health/ready"
+internal const val READINESS_PATH = "/actuator/health/readiness"
 
 internal class ReadinessApi(engine: HttpClientEngine, baseUrl: String) : AutoCloseable {
     private val url = baseUrl.trimEnd('/').let {
